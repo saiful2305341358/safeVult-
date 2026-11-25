@@ -1,0 +1,17 @@
+{
+  "name": "@securevault/crypto",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SecureVault client-side cryptography: pure functions over Web Crypto (no chrome.* or DOM).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@securevault/shared": "0.1.0"
+  }
+}
