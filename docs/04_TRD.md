@@ -667,6 +667,7 @@ Coverage gates: crypto ≥ 90 % lines, API ≥ 80 %, extension background ≥ 70
 
 - Files `kebab-case.ts`; React components `PascalCase.tsx`; one component per file.
 - Named exports only (no default exports, except where WXT entrypoints require `export default define…`).
+- Relative imports inside packages use the **`.js` extension** (`import { x } from './errors.js'`), which TypeScript resolves to the `.ts` file; this works for both `Bundler` (extension) and `NodeNext` (API) resolution. Code that must run in the browser (`packages/*/src`) is type-checked without Node types; tests get Node types via their own `test/tsconfig.json`.
 - Errors: throw `AppError(code, message, details?)` from `@securevault/shared`; API error middleware maps to HTTP; router maps to `{ok:false}`.
 - No `any`; use `unknown` + zod. No non-null `!` except in tests.
 - Async: always `await` or explicitly `void` promises (`@typescript-eslint/no-floating-promises` on).
@@ -691,3 +692,4 @@ Coverage gates: crypto ≥ 90 % lines, API ≥ 80 %, extension background ≥ 70
 | D-09 | 2026-11-25 | `DESIGN.md` (Google design.md format) generated from `03_UI_Spec.md`; 03 wins on conflict | agent-readable design grounding without a second design system |
 | D-10 | 2026-11-25 | Agent design tooling: Impeccable 4.11.0 + Vercel web-design-guidelines 1.1.0 skills, Playwright MCP 0.0.86 (system Chromium); Taste Skill rejected | product-UI (Operate) fit; Taste targets marketing sites and adds a Stop hook |
 | D-11 | 2026-11-25 | Solo developer builds the whole project; plan steps have no owners and run in order; 12-week schedule kept | user decision (originally a two-person split) |
+| D-12 | 2026-11-25 | Relative imports use `.js` extensions; package `src` type-checked without Node types, `test/` with them | one import style valid under Bundler and NodeNext; keeps shared/crypto browser-safe |
