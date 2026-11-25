@@ -38,7 +38,7 @@ Calendar (proposal M2–M5): Phase 0 → week 3 · Phase 1 → weeks 3–4 · Ph
 
 - [ ] **0.6** Extension skeleton — *Owner:* M1 · *Depends:* 0.3 · *Refs:* TRD §2.4, §4.2, §5.1–5.2, UI §1.3
   WXT 0.21.5 + `@wxt-dev/module-react` + Tailwind v4 (`@tailwindcss/vite`); `wxt.config.ts` manifest exactly per TRD §5.1; API base URL guard; entrypoints `background.ts`, `content.ts` (logs nothing in prod), `popup/` and `dashboard/` rendering "SecureVault" placeholder; icons 16/32/48/128.
-  *Done when:* `npm run build:ext` succeeds; a test reads `.output/chrome-mv3/manifest.json` and asserts permissions, host_permissions, CSP, content-script config, `incognito: not_allowed`; extension loads unpacked in Chrome without errors.
+  *Done when:* `npm run build:ext` succeeds; a test reads `.output/chrome-mv3/manifest.json` and asserts permissions, host_permissions, CSP, content-script config, `incognito: not_allowed`; extension loads unpacked in Chrome without errors; **UI QA browser ready:** create the git-ignored `.playwright-mcp/config.json` (Playwright MCP config: `browser.browserName: chromium`, `launchOptions.executablePath: /usr/bin/chromium`, persistent `userDataDir: .playwright-mcp/profile`, args `--disable-extensions-except=<abs path>/apps/extension/.output/chrome-mv3` and `--load-extension=<same>`), re-register the `playwright` MCP server with `--config` pointing to it, and confirm a screenshot of `chrome-extension://<id>/popup.html` (CLAUDE.md → Frontend rule 4).
 
 - [ ] **0.7** Test & check pipeline — *Owner:* M2 · *Depends:* 0.4, 0.5, 0.6 · *Refs:* TRD §3.1, §14
   Vitest projects for shared, crypto, api, extension (jsdom); `test`, `test:coverage`, `typecheck`, `check` (= typecheck + lint + test) root scripts.
@@ -269,7 +269,7 @@ Calendar (proposal M2–M5): Phase 0 → week 3 · Phase 1 → weeks 3–4 · Ph
 - [ ] **4.7** Plaintext canary — *Depends:* 4.3 · *Refs:* Schema §7 · `pg_dump` + API logs contain no canary values in UTF-8/Base64/hex.
 - [ ] **4.8** API edge cases — *Depends:* 2.9 · rate-limit 429s; 64 KB body limit (413 mapped to `VALIDATION_ERROR`); unknown keys; malformed Base64; wrong IV length; concurrent updates (one wins, one `VERSION_CONFLICT`); 5,000-item cap.
 - [ ] **4.9** Performance — *Depends:* 4.3, 4.6 · bench script: unlock with 200 items ≤ 2 s; autofill ≤ 500 ms p95 over 20 runs; popup ≤ 300 ms p95. Record numbers in Progress log.
-- [ ] **4.10** Accessibility pass — *Depends:* 3.21, 3.16 · UI §9 checklist on every screen (keyboard-only walkthrough, focus visible, labels, contrast spot-check in both themes); fix issues found.
+- [ ] **4.10** Accessibility pass — *Depends:* 3.21, 3.16 · run `web-design-guidelines` on all UI files and `/impeccable audit` on every screen; UI §9 checklist on every screen (keyboard-only walkthrough, focus visible, labels, contrast spot-check in both themes); fix issues found.
 - [ ] **4.11** Security review — *Depends:* 4.4, 4.7 · walk TRD §12 rules 1–16, record evidence (file:line or test name) per rule in Progress log; `npm audit --omit=dev` no high/critical.
 - [ ] **4.12** Coverage & docs — *Depends:* 4.11 · coverage gates (crypto ≥ 90 %, API ≥ 80 %, background ≥ 70 %); `README.md` (prereqs, setup, run, load unpacked, demo script for evaluators incl. showing ciphertext in D14 and `psql`); Postman export final.
 - [ ] **4.13** Usability test — *Depends:* 4.12 · 5 participants, tasks: create account, save a login via banner, autofill, find a site's advertising cookies; record success/time vs PRD §6.
@@ -281,3 +281,4 @@ Calendar (proposal M2–M5): Phase 0 → week 3 · Phase 1 → weeks 3–4 · Ph
 | Date | Step | Summary of changes (files) | Deviations / notes |
 |---|---|---|---|
 | 2026-11-25 | docs | Created `docs/01–06`, `CLAUDE.md`, `.cursorrules` | Versions resolved from npm registry on this date |
+| 2026-11-25 | tooling | Added `DESIGN.md` (mirrors 03_UI_Spec), skills `impeccable` + `web-design-guidelines` (`.claude/skills/`, `skills-lock.json`), Playwright MCP (local scope); CLAUDE.md frontend rules | Taste Skill installed then removed (marketing-site focus, no sliders in v2.5.1); step 0.6 + 4.10 extended for UI QA |

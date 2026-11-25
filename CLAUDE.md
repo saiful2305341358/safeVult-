@@ -12,6 +12,7 @@ Read these files in order **before writing or changing code**, every session. Th
 4. `docs/04_TRD.md` — locked stack + exact versions, folder structure, message/API contracts, crypto spec, **security constraints (§12)**
 5. `docs/05_Schema.md` — SQL schema, RLS, auth flows
 6. `docs/06_Plan.md` — the ordered checklist; find your step here
+7. `DESIGN.md` — **for any UI task**: agent-readable design system (same values as `docs/03_UI_Spec.md`, which wins on conflict)
 
 If the user's request conflicts with these docs, point out the conflict and ask before proceeding.
 
@@ -57,6 +58,15 @@ If the user's request conflicts with these docs, point out the conflict and ask 
 - Mark security-relevant code with `// SECURITY: TRD §12.<n>`.
 - Do not build anything listed in PRD §7 (Out of Scope).
 - Commit only when the user asks.
+
+## Frontend design engineering rules (UI work only)
+
+Applies to popup, dashboard, and content-script UI. Installed tools: skills `impeccable` and `web-design-guidelines` (`.claude/skills/`, pinned in `skills-lock.json`), Playwright MCP server `playwright` (local scope, system Chromium).
+
+1. **Design-system grounding.** Read `./DESIGN.md` before creating or modifying any UI component. Use only its colors, type scale, spacing, radii, shadows, and component specs — through the Tailwind theme classes in `apps/extension/src/ui/theme/`, never raw hex. A token change must update `DESIGN.md`, `docs/03_UI_Spec.md`, and `tokens.css` together.
+2. **Anti-slop governance (Impeccable).** Our surfaces are Impeccable **Operate** mode; our spec docs are the brief and win over the skill's taste. Never: gradient text (e.g. purple-to-blue headlines), emoji or emoji icon tiles (use lucide icons), glassmorphism, hero sections, stock imagery. Fixed calibration (replaces Taste sliders): **design variance LOW** (consistent, familiar patterns), **motion LOW** (120–300 ms, functional only, honors reduced motion), **density MEDIUM-HIGH** (scannable tool UI). Before marking a UI step done, run `/impeccable audit <target>` then `/impeccable polish <target>` and fix findings that don't conflict with the specs. Do not run `/impeccable document`, redesign, `bolder`, or `overdrive` without asking — they would rewrite the agreed design.
+3. **UX & accessibility audit (Vercel Web Interface Guidelines).** Run the `web-design-guidelines` skill on changed UI files. Hit targets ≥ 24 × 24 px (desktop-only product; no 44 px mobile rule needed). Never disable zoom (`user-scalable=no` / `maximum-scale=1` forbidden). Every async form submit or action button shows its loading state (spinner, `aria-busy`, disabled) while pending.
+4. **Closed-loop browser QA (Playwright MCP).** After building or changing a screen: `npm run build:ext`, open it in the Playwright MCP browser, interact with its buttons, and take screenshots (`browser_take_screenshot`) in **light and dark** themes at real sizes — popup 380 × 560, dashboard 1280 × 800 and 900 × 800, content widgets on the fixture login pages. Check that no close (×) button, CTA, badge, or text overflows its card or overlaps other content, that focus rings are visible, and that copy matches `docs/02_AppFlow.md`. Fix every visual bug before completing the task. Extension pages are opened as `chrome-extension://<id>/popup.html` and `…/dashboard.html#/<route>` with the built extension loaded (setup in plan step 0.6). Screenshots go to `.playwright-mcp/` (git-ignored).
 
 ## Where things live
 

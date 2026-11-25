@@ -10,6 +10,7 @@ Read, in order, before writing or changing code:
 4. docs/04_TRD.md (locked stack + exact versions, structure, contracts, crypto, security §12)
 5. docs/05_Schema.md (SQL, RLS, auth flows)
 6. docs/06_Plan.md (ordered checklist)
+7. DESIGN.md for any UI task (mirrors docs/03_UI_Spec.md; 03 wins on conflict)
 These docs are the source of truth. If a request conflicts with them, say so and ask.
 
 ## Workflow
@@ -35,6 +36,13 @@ These docs are the source of truth. If a request conflicts with them, say so and
 - Throw AppError with codes from @securevault/shared.
 - Mark security code with: // SECURITY: TRD §12.<n>
 - Never build PRD §7 non-goals. Commit only when asked.
+
+## Frontend design rules (UI work)
+- Read DESIGN.md before any UI change; use only its tokens via Tailwind theme classes (no raw hex). Token changes update DESIGN.md + docs/03_UI_Spec.md + tokens.css together.
+- Product UI ("Operate" mode): design variance LOW, motion LOW (120–300 ms, reduced-motion safe), density MEDIUM-HIGH. No gradient text, emoji/emoji tiles, glassmorphism, hero sections, or stock images; lucide icons only.
+- Before finishing a UI step: run the impeccable audit + polish passes and the web-design-guidelines review (Claude Code skills) if available; otherwise apply their rules manually.
+- Hit targets >= 24x24 px; never disable zoom; every async action shows a loading state (spinner, aria-busy, disabled).
+- Visual QA: build the extension, open chrome-extension://<id>/popup.html and dashboard.html#/<route>, screenshot light + dark at 380x560 / 1280x800 / 900x800, fix overflow/overlap before finishing.
 
 ## Commands
 npm install · npm run db:up · npm run db:migrate · npm run dev:api · npm run dev:ext · npm run build:ext · npm run check · npm run test:e2e
