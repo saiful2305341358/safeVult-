@@ -16,7 +16,7 @@ Calendar (proposal M2–M5): Phase 0 → week 3 · Phase 1 → weeks 3–4 · Ph
 
 ## Phase 0 — Foundation (repo, tooling, skeletons)
 
-- [ ] **0.1** Root workspace — *Owner:* M2 · *Depends:* — · *Refs:* TRD §2.1–2.2, §2.7, §3, §3.1
+- [x] **0.1** Root workspace — *Owner:* M2 · *Depends:* — · *Refs:* TRD §2.1–2.2, §2.7, §3, §3.1 — done 2026-11-25
   Create root `package.json` (private, `"type":"module"`, workspaces `packages/*`, `apps/*`, `engines.node`), `.nvmrc`, `.gitignore` (node_modules, .env, .output, .wxt, coverage, playwright-report), `.editorconfig`, `tsconfig.base.json`, `.prettierrc.json`, `eslint.config.js` (typescript-eslint `strictTypeChecked` + `no-floating-promises`), exact-pinned root devDependencies.
   *Done when:* `npm install` succeeds on Node 24.22.3; `npm run lint` and `npm run format -- --check` run cleanly on the empty repo.
 
@@ -282,3 +282,4 @@ Calendar (proposal M2–M5): Phase 0 → week 3 · Phase 1 → weeks 3–4 · Ph
 |---|---|---|---|
 | 2026-11-25 | docs | Created `docs/01–06`, `CLAUDE.md`, `.cursorrules` | Versions resolved from npm registry on this date |
 | 2026-11-25 | tooling | Added `DESIGN.md` (mirrors 03_UI_Spec), skills `impeccable` + `web-design-guidelines` (`.claude/skills/`, `skills-lock.json`), Playwright MCP (local scope); CLAUDE.md frontend rules | Taste Skill installed then removed (marketing-site focus, no sliders in v2.5.1); step 0.6 + 4.10 extended for UI QA |
+| 2026-11-25 | 0.1 | Root `package.json` (workspaces, engines, `lint`/`format` scripts), `package-lock.json`, `.nvmrc`, `.npmrc`, `.gitignore`, `.editorconfig`, `tsconfig.base.json`, `.prettierrc.json`, `.prettierignore`, `eslint.config.js`; 10 root devDependencies exact-pinned per TRD §2.2 | Added `.npmrc` (`save-exact`, `engine-strict`) and `.prettierignore` (Markdown specs excluded). Only `lint`/`format` scripts added; the other TRD §3.1 scripts are added in the steps that create their workspaces (0.2, 0.5, 0.6, 0.7). npm 11 `allowScripts` left esbuild's postinstall unapproved — esbuild/tsx verified working without it. `npm audit`: 0 vulnerabilities. |

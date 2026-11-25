@@ -1,2 +1,24 @@
+# Dependencies
+node_modules/
+
+# Environment (commit only .env.example)
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+.output/
+.wxt/
+
+# Test & coverage
+coverage/
+playwright-report/
+test-results/
+
+# Logs & OS
+*.log
+.DS_Store
+
 # Playwright MCP screenshots, browser profile, local config
 .playwright-mcp/
