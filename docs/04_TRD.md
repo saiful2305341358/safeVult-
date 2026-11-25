@@ -693,3 +693,4 @@ Coverage gates: crypto ≥ 90 % lines, API ≥ 80 %, extension background ≥ 70
 | D-10 | 2026-11-25 | Agent design tooling: Impeccable 4.11.0 + Vercel web-design-guidelines 1.1.0 skills, Playwright MCP 0.0.86 (system Chromium); Taste Skill rejected | product-UI (Operate) fit; Taste targets marketing sites and adds a Stop hook |
 | D-11 | 2026-11-25 | Solo developer builds the whole project; plan steps have no owners and run in order; 12-week schedule kept | user decision (originally a two-person split) |
 | D-12 | 2026-11-25 | Relative imports use `.js` extensions; package `src` type-checked without Node types, `test/` with them | one import style valid under Bundler and NodeNext; keeps shared/crypto browser-safe |
+| D-13 | 2026-11-25 | Pre-paint theme bootstrap is an external `public/theme-boot.js`, not an inline script (UI §1.3 corrected) | MV3 extension-page CSP `script-src 'self'` blocks inline scripts |

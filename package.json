@@ -15,6 +15,8 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "dev:api": "npm -w @securevault/api run dev",
+    "dev:ext": "npm -w @securevault/extension run dev",
+    "build:ext": "npm -w @securevault/extension run build",
     "lint": "eslint .",
     "format": "prettier --write ."
   },

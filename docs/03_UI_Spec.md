@@ -85,7 +85,7 @@ Category tokens (dark): essential `#5EEAD4`/`#134E4A` · functional `#BFDBFE`/`#
 ### 1.3 Theme rules
 1. Setting `theme ∈ {"system","light","dark"}` (default `"system"`), stored in `chrome.storage.local` (`sv.settings.v1`).
 2. `system` → follow `prefers-color-scheme` and react to its `change` event live.
-3. Apply by setting `document.documentElement.dataset.theme = "light" | "dark"` **before first paint** (inline bootstrap in `popup/index.html` and `dashboard/index.html` reads a cached value from `localStorage['sv.theme']`, then the React app confirms from storage).
+3. Apply by setting `document.documentElement.dataset.theme = "light" | "dark"` **before first paint**: a tiny **external** script `public/theme-boot.js`, loaded with a plain (non-module, non-deferred) `<script src="/theme-boot.js">` in the `<head>` of `popup/index.html` and `dashboard/index.html`, reads the cached value from `localStorage['sv.theme']` (falling back to `prefers-color-scheme`); the React app then confirms from storage. **Inline scripts are not allowed** — the MV3 CSP (`script-src 'self'`, TRD §5.1) blocks them.
 4. Popup, dashboard, and content UI share tokens. Content UI follows `prefers-color-scheme` only (it can't read settings synchronously) — acceptable.
 5. Never use pure black `#000` or pure white text on pure black.
 6. Shadows are lighter in dark mode (see §4) and borders do more of the separation work.
