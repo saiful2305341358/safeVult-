@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "SecureVault — browser-based password manager and cookie privacy tracker (capstone).",
+  "description": "SecureVault \u2014 browser-based password manager and cookie privacy tracker (capstone).",
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -12,6 +12,8 @@
     "node": ">=24.22.3 <25"
   },
   "scripts": {
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
     "lint": "eslint .",
     "format": "prettier --write ."
   },
