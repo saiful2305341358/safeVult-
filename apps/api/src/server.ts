@@ -4,6 +4,7 @@
  */
 import { ConfigError, loadConfig, type Config } from './config.js';
 import { createApp } from './app.js';
+import { createPool } from './db/pool.js';
 import { createLogger } from './logger.js';
 
 function readConfig(): Config {
@@ -21,6 +22,8 @@ function readConfig(): Config {
 
 const config = readConfig();
 const logger = createLogger(config);
+// App role only (RLS enforced). Feature routers receive this pool from plan step 1.8 on.
+const pool = createPool({ connectionString: config.DATABASE_URL, logger });
 const app = createApp({ config, logger });
 
 const server = app.listen(config.PORT, (err?: Error) => {
@@ -33,7 +36,12 @@ const server = app.listen(config.PORT, (err?: Error) => {
 
 function shutdown(signal: NodeJS.Signals): void {
   logger.info({ signal }, 'shutting down');
-  server.close(() => process.exit(0));
+  server.close(() => {
+    pool.end().then(
+      () => process.exit(0),
+      () => process.exit(1),
+    );
+  });
   // Don't hang forever on keep-alive connections.
   setTimeout(() => process.exit(1), 10_000).unref();
 }

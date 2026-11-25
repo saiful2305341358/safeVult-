@@ -9,8 +9,8 @@ import {
   MigrateUsageError,
   parseArgs,
   resolveMigrationUrl,
-  runMigrations,
 } from '../scripts/migrate.js';
+import { requireTestEnv } from './test-env.js';
 
 describe('0001_init.sql', () => {
   it('is exactly the SQL in docs/05_Schema.md §3', () => {
@@ -70,12 +70,11 @@ describe('resolveMigrationUrl', () => {
 });
 
 describe('migrated test database (Schema §3–§4)', () => {
-  const url = process.env.TEST_DATABASE_MIGRATION_URL ?? '';
+  const url = requireTestEnv('TEST_DATABASE_MIGRATION_URL');
   const client = new pg.Client({ connectionString: url });
 
   beforeAll(async () => {
-    // Idempotent: applies 0001 only if pending (node-pg-migrate holds an advisory lock).
-    await runMigrations({ databaseUrl: url, direction: 'up' });
+    // test/global-setup.ts has already migrated the test database.
     await client.connect();
   });
 
