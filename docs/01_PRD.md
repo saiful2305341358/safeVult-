@@ -3,7 +3,7 @@
 **Product:** SecureVault — A Browser-Based Password Manager and Cookie Privacy Tracker
 **Form factor:** Chrome Manifest V3 extension (popup + built-in React dashboard + content scripts) backed by a Node.js/Express REST API and PostgreSQL.
 **Status:** MVP spec, locked for the 12-week capstone. Derived from the team's capstone proposal (v3, kept outside this repository); these `docs/` files supersede it for development.
-**Doc owners:** Team Member 1 (Extension UI, Cookie Tracker, Dashboard), Team Member 2 (Crypto, Autofill Engine, API, DB).
+**Developer:** one developer (solo) designs, builds, tests, and owns every part of the project — extension, dashboard, cookie tracker, crypto, API, and database — with AI coding-agent assistance.
 
 ---
 
@@ -40,7 +40,7 @@ Every page visit sets first-party cookies and often third-party analytics/advert
 3. **Fill only where it is safe.** Exact origin match, top-level frame, visible fields, HTTPS (or localhost).
 4. **Cookie metadata, never cookie values.** Values are dropped at the moment they are read.
 5. **Local-first privacy for browsing data.** Visit history never leaves the browser.
-6. **Simple over clever.** Two-person, 12-week scope. If a feature is not in this PRD, it is not built.
+6. **Simple over clever.** Solo-developer, 12-week scope. If a feature is not in this PRD, it is not built.
 
 ---
 
@@ -176,7 +176,7 @@ The coding agent **must not** build any of the following. If a task seems to nee
 - The extension is used in normal (non-incognito) windows; incognito is not enabled.
 - One device per user is the expected case; multiple devices work because the server is the sync point, but no live sync is built (data refreshes on unlock and after mutations).
 - Email delivery uses SMTP; development uses Mailpit (local inbox UI).
-- Team: 2 developers, 12 weeks (see `06_Plan.md`).
+- Team: 1 developer (solo), 12 weeks (see `06_Plan.md`).
 
 ## 9. Glossary
 

@@ -690,3 +690,4 @@ Coverage gates: crypto ≥ 90 % lines, API ≥ 80 %, extension background ≥ 70
 | D-08 | 2026-11-25 | API runs via tsx (no compile step) | workspace TS sources; capstone deployment simplicity |
 | D-09 | 2026-11-25 | `DESIGN.md` (Google design.md format) generated from `03_UI_Spec.md`; 03 wins on conflict | agent-readable design grounding without a second design system |
 | D-10 | 2026-11-25 | Agent design tooling: Impeccable 4.11.0 + Vercel web-design-guidelines 1.1.0 skills, Playwright MCP 0.0.86 (system Chromium); Taste Skill rejected | product-UI (Operate) fit; Taste targets marketing sites and adds a Stop hook |
+| D-11 | 2026-11-25 | Solo developer builds the whole project; plan steps have no owners and run in order; 12-week schedule kept | user decision (originally a two-person split) |
