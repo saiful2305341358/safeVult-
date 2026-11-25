@@ -1,0 +1,283 @@
+# 06 — Implementation Plan (atomic, dependency-ordered)
+
+## How to use this file (agent + humans)
+
+1. Pick the **first unchecked step whose dependencies are all checked**. Do exactly that one step per task/session unless the user says otherwise.
+2. Read the doc sections the step references before coding.
+3. A step is done only when its **Done when** criteria pass **and** `npm run typecheck && npm run lint && npm test` is green (from step 0.7 onward).
+4. Then update this file: change `- [ ]` to `- [x]`, append ` — done YYYY-MM-DD` to the step line, and add a row to the **Progress log** at the bottom (what changed, files, any deviation). If a step had to change a spec, update the spec doc **and** add a Decision Log row in `04_TRD.md` §16.
+5. Never skip ahead to a later phase. If a step is blocked, mark it `- [!]` with a one-line reason and stop to ask.
+
+Legend: `[ ]` todo · `[x]` done · `[!]` blocked · **Owner:** M1 = Team Member 1 (Extension UI, Cookie Tracker, Dashboard) · M2 = Team Member 2 (Crypto, Autofill, API, DB). Steps with different owners can run in parallel once their dependencies are done.
+
+Calendar (proposal M2–M5): Phase 0 → week 3 · Phase 1 → weeks 3–4 · Phase 2 → weeks 4–5 · Phase 3 → weeks 6–10 · Phase 4 → weeks 11–12.
+
+---
+
+## Phase 0 — Foundation (repo, tooling, skeletons)
+
+- [ ] **0.1** Root workspace — *Owner:* M2 · *Depends:* — · *Refs:* TRD §2.1–2.2, §2.7, §3, §3.1
+  Create root `package.json` (private, `"type":"module"`, workspaces `packages/*`, `apps/*`, `engines.node`), `.nvmrc`, `.gitignore` (node_modules, .env, .output, .wxt, coverage, playwright-report), `.editorconfig`, `tsconfig.base.json`, `.prettierrc.json`, `eslint.config.js` (typescript-eslint `strictTypeChecked` + `no-floating-promises`), exact-pinned root devDependencies.
+  *Done when:* `npm install` succeeds on Node 24.22.3; `npm run lint` and `npm run format -- --check` run cleanly on the empty repo.
+
+- [ ] **0.2** Local services — *Owner:* M2 · *Depends:* 0.1 · *Refs:* TRD §2.1, Schema §2
+  `docker-compose.yml` (`postgres:18.7-alpine` on 5432 with named volume, `axllent/mailpit:v1.34.0` on 1025/8025), `docker/postgres/init.sql` exactly as Schema §2, root scripts `db:up`/`db:down`.
+  *Done when:* `npm run db:up`; `psql` shows roles `securevault_owner`, `securevault_app` (NOBYPASSRLS) and DBs `securevault`, `securevault_test`; Mailpit UI loads at http://localhost:8025.
+
+- [ ] **0.3** `@securevault/shared` skeleton — *Owner:* M2 · *Depends:* 0.1 · *Refs:* TRD §3, §8.3, §15
+  `constants.ts` (limits, timeouts, storage keys, AAD prefixes from TRD §9.1), `errors.ts` (`ErrorCode` union incl. extension-only codes, `AppError`, HTTP status map), `index.ts`, package `exports` → `./src/index.ts`, zod 4.6.7.
+  *Done when:* unit tests cover `AppError` + status map; package imports work from another workspace.
+
+- [ ] **0.4** `@securevault/crypto` skeleton + encoding — *Owner:* M2 · *Depends:* 0.3 · *Refs:* TRD §9.2–9.3
+  `encoding.ts`: base64, base64url, utf8, Crockford base32 encode/decode.
+  *Done when:* tests pass for empty input, binary edge bytes, round trips, known vectors (`"foobar"` → `Zm9vYmFy`), Crockford decode mapping `O→0, I/L→1`.
+
+- [ ] **0.5** API skeleton — *Owner:* M2 · *Depends:* 0.3 · *Refs:* TRD §4.1, §8, §8.4
+  `config.ts` (zod env, fail fast), `logger.ts` (pino, redaction), `app.ts` (`createApp(deps)`: helmet, `x-powered-by` off, `express.json({limit:'64kb'})`, request id, `Cache-Control: no-store`, `/api/v1/health`, 404 → `NOT_FOUND`, error handler → TRD §8.3 format), `server.ts`, `.env.example`, `dev` script with `tsx watch --env-file=.env`.
+  *Done when:* supertest: `/api/v1/health` → 200 `{status:'ok'}`; unknown route → 404 error JSON; a thrown error → 500 `INTERNAL_ERROR` without stack.
+
+- [ ] **0.6** Extension skeleton — *Owner:* M1 · *Depends:* 0.3 · *Refs:* TRD §2.4, §4.2, §5.1–5.2, UI §1.3
+  WXT 0.21.5 + `@wxt-dev/module-react` + Tailwind v4 (`@tailwindcss/vite`); `wxt.config.ts` manifest exactly per TRD §5.1; API base URL guard; entrypoints `background.ts`, `content.ts` (logs nothing in prod), `popup/` and `dashboard/` rendering "SecureVault" placeholder; icons 16/32/48/128.
+  *Done when:* `npm run build:ext` succeeds; a test reads `.output/chrome-mv3/manifest.json` and asserts permissions, host_permissions, CSP, content-script config, `incognito: not_allowed`; extension loads unpacked in Chrome without errors.
+
+- [ ] **0.7** Test & check pipeline — *Owner:* M2 · *Depends:* 0.4, 0.5, 0.6 · *Refs:* TRD §3.1, §14
+  Vitest projects for shared, crypto, api, extension (jsdom); `test`, `test:coverage`, `typecheck`, `check` (= typecheck + lint + test) root scripts.
+  *Done when:* `npm run check` is green across all workspaces.
+
+---
+
+## Phase 1 — Database & Auth
+
+- [ ] **1.1** Migrations — *Owner:* M2 · *Depends:* 0.2, 0.5 · *Refs:* Schema §3
+  `apps/api/scripts/migrate.ts` (node-pg-migrate programmatic runner, SQL files, `up|down|redo`, uses `DATABASE_MIGRATION_URL` or `TEST_DATABASE_MIGRATION_URL`), `migrations/0001_init.sql` **exactly** as Schema §3; root `db:migrate`, `db:reset`.
+  *Done when:* `up` → `down` → `up` succeeds on both DBs; `\d+ vault_items` shows RLS enabled + forced and the policy.
+
+- [ ] **1.2** DB access layer + test harness — *Owner:* M2 · *Depends:* 1.1 · *Refs:* Schema §4.1, TRD §12.9–12.10
+  `db/pool.ts` (app role), `db/tx.ts` (`withTx`, `withUserTx`), test helpers: migrate test DB once (global setup), `resetDb()` (owner connection `TRUNCATE … CASCADE`), `createTestApp()` with in-memory mail transport and fixed clock option.
+  *Done when:* a test proves `withUserTx` sets `app.user_id` only inside the transaction (value empty after commit on the same pooled client).
+
+- [ ] **1.3** RLS isolation tests — *Owner:* M2 · *Depends:* 1.2 · *Refs:* Schema §4.2
+  *Done when:* all five RLS tests in Schema §4.2 pass using the **app role**.
+
+- [ ] **1.4** Security primitives (server) — *Owner:* M2 · *Depends:* 0.5 · *Refs:* TRD §8.4
+  `lib/tokens.ts` (32-byte base64url, SHA-256 hash), `lib/passwords.ts` (bcryptjs cost 12, `DUMMY_HASH`, byte-length check), `lib/codes.ts` (6-digit `randomInt`, HMAC with pepper, `timingSafeEqual`).
+  *Done when:* unit tests: token length 43 & unique, hash 32 bytes; bcrypt hash matches Schema CHECK regex; code always 6 digits incl. leading zeros; HMAC compare constant-time API used.
+
+- [ ] **1.5** Email module — *Owner:* M2 · *Depends:* 0.5 · *Refs:* TRD §4.1, §13
+  `email/mailer.ts` (Nodemailer SMTP transport from config; injectable test transport), `email/templates.ts` (verify_email, reset_password, recover_vault — subject + text + minimal HTML; code shown large; "expires in 10 minutes"; no links).
+  *Done when:* test sends each template through the test transport; manual: a dev send appears in Mailpit.
+
+- [ ] **1.6** Auth DTO schemas — *Owner:* M2 · *Depends:* 0.3 · *Refs:* TRD §8.1–8.2 validation limits
+  In `shared/api.ts`: email (trim+lower, ≤254), account password (8–64 chars, ≤72 UTF-8 bytes), code, register/verify/resend/login/reset bodies, `UserDTO`, token response; all objects `.strict()`.
+  *Done when:* boundary tests (7/8/64/65 chars, 72/73 bytes with multibyte chars, uppercase email normalized, unknown key rejected).
+
+- [ ] **1.7** Middleware — *Owner:* M2 · *Depends:* 1.2, 1.4, 1.6 · *Refs:* TRD §8.3–8.4, Schema §5.2
+  `validate(schema, 'body'|'params')`, `rateLimits` (global 300/min/IP; auth & recovery 20/15 min/IP; disabled-by-config in tests except dedicated test), `requireAuth`, request id.
+  *Done when:* tests for 400 field errors, 429 format, 401 for missing/malformed/unknown/expired/revoked/unverified tokens.
+
+- [ ] **1.8** Register + code issuing — *Owner:* M2 · *Depends:* 1.5, 1.7 · *Refs:* Schema §5.1
+  `POST /auth/register`, `issueCode()` with 60 s cooldown and consumption of older codes.
+  *Done when:* tests: new user → 202 + email captured; existing verified → 202 and no account change; existing unverified → password updated + new code; second request < 60 s → `RATE_LIMITED`; responses byte-identical for existing vs new email.
+
+- [ ] **1.9** Verify email + resend — *Owner:* M2 · *Depends:* 1.8 · *Refs:* Schema §5.1
+  `POST /auth/verify-email`, `POST /auth/resend-code`.
+  *Done when:* tests: correct code → 200 token + user `hasVault:false`; wrong → `CODE_INVALID` with `attemptsLeft`; 5 wrong → `CODE_ATTEMPTS_EXCEEDED`; expired (clock +11 min) → `CODE_EXPIRED`; code reuse fails; resend invalidates old code.
+
+- [ ] **1.10** Login + lockout — *Owner:* M2 · *Depends:* 1.9 · *Refs:* Schema §5.2
+  *Done when:* tests: success returns token (DB stores only hash); wrong password → `INVALID_CREDENTIALS`; unknown email → same error and bcrypt still invoked (spy); 10 failures → `ACCOUNT_LOCKED` with `retryAfterSeconds`; unverified → 403 `EMAIL_NOT_VERIFIED` + new code emailed.
+
+- [ ] **1.11** Logout + `/me` — *Owner:* M2 · *Depends:* 1.10
+  *Done when:* tests: logout revokes (subsequent call 401); `/me` returns `UserDTO` with `hasVault` reflecting `vault_keys` row; `last_used_at` updated at most every 10 min (fixed clock).
+
+- [ ] **1.12** Account password reset — *Owner:* M2 · *Depends:* 1.9 · *Refs:* Schema §5.3
+  *Done when:* tests: request always 202; confirm with valid code changes hash, resets lockout, revokes **all** sessions; vault rows untouched.
+
+- [ ] **1.13** Account deletion — *Owner:* M2 · *Depends:* 1.11 · *Refs:* Schema §5.7
+  *Done when:* tests: wrong password → `INVALID_CREDENTIALS`; correct → 204, user + codes + sessions + (later) vault rows gone, other users intact.
+
+- [ ] **1.14** Cleanup job — *Owner:* M2 · *Depends:* 1.2 · *Refs:* Schema §6
+  *Done when:* test seeds expired/unverified rows and verifies only the right rows are deleted.
+
+- [ ] **1.15** Postman — auth — *Owner:* M2 · *Depends:* 1.13
+  `postman/SecureVault.postman_collection.json` + environment (`baseUrl`, `token`) with all auth requests and test scripts capturing the token.
+  *Done when:* collection runs green against a dev server (code read manually from Mailpit).
+
+---
+
+## Phase 2 — Core API & client crypto
+
+- [ ] **2.1** AEAD — *Owner:* M2 · *Depends:* 0.4 · *Refs:* TRD §9.1–9.2
+  `random.ts`, `aead.ts` (`encryptField`, `decryptField`, `itemAad`).
+  *Done when:* tests: round trip (ASCII, emoji, 2,048-char URL); ct length = utf8 length + 16; fresh IV each call (1,000 calls unique); flipped ct/iv/tag bit → `DECRYPT_FAILED`; wrong AAD (other item id / other field) → `DECRYPT_FAILED`.
+
+- [ ] **2.2** KDF — *Owner:* M2 · *Depends:* 2.1 · *Refs:* TRD §9.1, §14
+  `kdf.ts`: Argon2id (hash-wasm, m=65536 KiB, t=3, p=1, 32 B) and PBKDF2-SHA256 (600,000) → non-extractable AES-GCM `CryptoKey`; internal `deriveBits` variants exported for tests only.
+  *Done when:* PBKDF2 KAT (RFC 7914 §11, c=1, dkLen 64) passes; Argon2id regression vector committed; different salt → different key; runtime of Argon2id logged in test output.
+
+- [ ] **2.3** Key wrapping — *Owner:* M2 · *Depends:* 2.2 · *Refs:* TRD §9.1–9.2, §9.4
+  `keys.ts`: `generateDek`, `wrapDek`, `unwrapDek`, `importDek` (non-extractable).
+  *Done when:* tests: wrapped ct is 48 bytes; wrong password → `DECRYPT_FAILED`; wrong userId in AAD → `DECRYPT_FAILED`; `crypto.subtle.exportKey` on imported DEK rejects.
+
+- [ ] **2.4** Recovery key — *Owner:* M2 · *Depends:* 2.3 · *Refs:* TRD §9.3
+  *Done when:* tests: display format `^([0-9A-HJKMNP-TV-Z]{4}-){7}[0-9A-HJKMNP-TV-Z]{4}$`; parse accepts lower-case/spaces/missing dashes/`O`,`I`,`L`; single-char typo → `RECOVERY_KEY_TYPO`; recovery KEK unwraps a DEK wrapped with it.
+
+- [ ] **2.5** Generator + strength — *Owner:* M2 · *Depends:* 2.1 · *Refs:* TRD §9.5–9.6
+  *Done when:* tests: length bounds, each enabled class present, disabled classes absent, ambiguous chars never appear, 10,000-sample chi-square sanity (no class bias beyond tolerance); strength examples for each label + banned list.
+
+- [ ] **2.6** Vault DTO schemas — *Owner:* M2 · *Depends:* 1.6 · *Refs:* TRD §8.1–8.2
+  `EncField` (Base64 decode-length validation), `KdfParams` (literal values), `VaultKeysDTO`, keys/master/recovery bodies, `VaultItemDTO`, item create/update bodies.
+  *Done when:* tests reject wrong IV length, oversize ct, bad Base64, non-literal KDF params, unknown keys.
+
+- [ ] **2.7** Vault keys endpoints — *Owner:* M2 · *Depends:* 2.6, 1.11 · *Refs:* Schema §5.4
+  `GET/POST /vault/keys`, `PUT /vault/keys/master`, `PUT /vault/keys/recovery` (all via `withUserTx`).
+  *Done when:* tests: create → 201; second create → `VAULT_EXISTS`; GET without vault → `VAULT_NOT_FOUND`; master update with stale `keyVersion` → `VERSION_CONFLICT`; recovery update sets `recovery_created_at`; GET never returns recovery fields; `/me.hasVault` true after create.
+
+- [ ] **2.8** Vault recovery endpoints — *Owner:* M2 · *Depends:* 2.7 · *Refs:* Schema §5.5
+  *Done when:* tests: request emails `recover_vault` code; verify returns grant + recovery wrapper; complete with valid grant updates keys + marks grant used; reused/expired grant → `RECOVERY_GRANT_EXPIRED`; another user's grant rejected.
+
+- [ ] **2.9** Vault items endpoints — *Owner:* M2 · *Depends:* 2.7 · *Refs:* Schema §5.6
+  *Done when:* tests: CRUD happy paths; update stale version → `VERSION_CONFLICT`; unknown id → `ITEM_NOT_FOUND`; duplicate id → `CONFLICT`; 5,001st item → `ITEM_LIMIT_REACHED` (seed via owner connection); user B cannot see/modify A's items through the API.
+
+- [ ] **2.10** Wire-format round trip — *Owner:* M2 · *Depends:* 2.3, 2.9
+  Integration test: register → keys via `@securevault/crypto` → create item → GET → decrypt with a fresh unlock (derive KEK from password, unwrap DEK) → plaintext equals input.
+  *Done when:* test passes for both `argon2id` and `pbkdf2-sha256`.
+
+- [ ] **2.11** Postman — vault — *Owner:* M2 · *Depends:* 2.9
+  Add vault keys, recovery, and items folders (with pre-generated sample ciphertext fixtures).
+  *Done when:* full collection runs green.
+
+- [ ] **2.12** Runtime message & cookie contracts — *Owner:* M1 · *Depends:* 2.6 · *Refs:* TRD §7, §11.3
+  `shared/messages.ts` (every message in TRD §7 with payload/data schemas, `SessionState`, `Settings`, `PendingPrompt`), `shared/cookies.ts`.
+  *Done when:* tests: every message type has a schema; invalid payloads rejected; `MessageType` union matches TRD table (test lists names explicitly).
+
+---
+
+## Phase 3 — UI integration (extension)
+
+### 3A Background core
+- [ ] **3.1** Messaging + router — *Owner:* M2 · *Depends:* 2.12 · *Refs:* TRD §6, §7
+  `lib/messaging.ts` (`send<T>(type, payload)` returning typed data or throwing `AppError`), `background/router.ts` (sender classes PAGE/CONTENT, zod validation, per-tab rate limits, error mapping), `background/index.ts` registers listeners synchronously.
+  *Done when:* tests (`wxt/testing` fake browser): PAGE-only messages rejected from content senders and vice versa; frameId ≠ 0 rejected; payload origin fields ignored; validation errors mapped; unknown type rejected.
+
+- [ ] **3.2** Settings + session state — *Owner:* M2 · *Depends:* 3.1 · *Refs:* TRD §5.3–5.4, AppFlow §2
+  *Done when:* tests: defaults; partial update; `session.changed` broadcast on each transition; broadcast without listeners doesn't throw; `storage.session.setAccessLevel('TRUSTED_CONTEXTS')` called at startup.
+
+- [ ] **3.3** API client — *Owner:* M2 · *Depends:* 3.1 · *Refs:* TRD §6
+  *Done when:* tests (mocked fetch): Bearer header; 10 s timeout → `NETWORK_ERROR`; API error JSON → `AppError` with same code; 401 → token cleared + state `signed_out`.
+
+- [ ] **3.4** Auth service — *Owner:* M2 · *Depends:* 3.2, 3.3, 1.13 · *Refs:* TRD §7
+  Handlers `auth.*`, `session.getState`.
+  *Done when:* tests for each handler incl. `EMAIL_NOT_VERIFIED` path and logout clearing vault session.
+
+- [ ] **3.5** Vault session — *Owner:* M2 · *Depends:* 3.4, 2.4 · *Refs:* TRD §5.3–5.4, §9.1
+  `vault.setup` (DEK, Argon2id → fallback PBKDF2 only on throw, recovery wrapper, POST keys, returns display key), `vault.unlock` (`WRONG_MASTER_PASSWORD` on tag failure), `vault.lock`, idle alarm, `withDek`, `lastActivityAt` updates.
+  *Done when:* tests: setup→lock→unlock round trip; wrong MP; SW "restart" simulation (clear module caches, keep session storage) still unlocked; idle alarm locks after timeout; `idleTimeoutMinutes=0` never idle-locks; browser restart simulation (clear session storage) → locked.
+
+- [ ] **3.6** Vault service — *Owner:* M2 · *Depends:* 3.5, 2.9 · *Refs:* TRD §6, §7, AppFlow D12–D15
+  `vault.list/getItem/getEncrypted/create/update/delete`, cache + origin index in `sv.vaultCache.v1`, duplicate detection (`DUPLICATE_ITEM` unless `force`), URL normalization (bare domain → `https://`), per-item `decryptError`.
+  *Done when:* tests: CRUD updates cache and index; `getItem(reveal:false)` omits password; `getEncrypted` returns Base64 exactly as API; corrupted item → `decryptError` not crash; `VAULT_LOCKED` when locked.
+
+- [ ] **3.7** Recovery service + change MP — *Owner:* M2 · *Depends:* 3.6, 2.8 · *Refs:* AppFlow D10, D17, D18
+  *Done when:* tests: `recovery.complete` with right key unlocks and items still decrypt; wrong key → `WRONG_RECOVERY_KEY`; typo → `RECOVERY_KEY_TYPO` (no network call); `recovery.regenerate` makes the old key fail; `vault.changeMasterPassword` requires correct current MP and old MP stops working.
+
+### 3B UI foundation
+- [ ] **3.8** Design tokens + components — *Owner:* M1 · *Depends:* 0.6 · *Refs:* UI §1–§6, §9
+  `tokens.css` (light/dark exactly as UI §1), `tailwind.css` (`@theme inline` mapping), pre-paint theme bootstrap, `theme.ts`, and all components in UI §6 with every listed state.
+  *Done when:* component tests cover disabled/loading/error states and ARIA attributes; a dev-only `#/__components` gallery route renders all components in both themes (removed from production build).
+
+- [ ] **3.9** Dashboard shell — *Owner:* M1 · *Depends:* 3.8, 3.2 · *Refs:* AppFlow §3, UI §7
+  `createHashRouter` with all routes, guard (state home + `?next=`), `useSession` hook listening to `session.changed`, AuthLayout, AppLayout (sidebar, Lock now), toasts.
+  *Done when:* tests: each state redirects correctly; lock event redirects to `#/unlock` with the right toast; unknown route → state home.
+
+### 3C Dashboard screens
+- [ ] **3.10** D1–D6 auth screens — *Owner:* M1 · *Depends:* 3.9, 3.4 · *Refs:* AppFlow §5 D1–D6
+  *Done when:* component tests for validation messages, error codes → copy, resend countdown; manual: full register → verify → login works against dev API + Mailpit.
+
+- [ ] **3.11** D7 Create Master Password + D8 Recovery Key — *Owner:* M1 · *Depends:* 3.10, 3.5 · *Refs:* AppFlow D7–D8
+  *Done when:* tests: button disabled until ≥12 chars & match; strength meter labels; D8 Continue disabled until checkbox; download file content format; `sv.recoveryConfirmed.v1` set; direct navigation to `#/recovery-key` without state redirects.
+
+- [ ] **3.12** D9 Unlock + D10 Recover vault — *Owner:* M1 · *Depends:* 3.11, 3.7 · *Refs:* AppFlow D9–D10
+  *Done when:* tests: wrong MP clears field + message; `?next=` honored; recovery stepper validation (typo detection client-side), grant-expired path resets to step 1.
+
+- [ ] **3.13** D11 Home + D12 All Passwords — *Owner:* M1 · *Depends:* 3.12, 3.6 · *Refs:* AppFlow D11–D12
+  *Done when:* tests: empty, loading, list, search no-results; copy password calls `vault.getItem(reveal:true)` and schedules clipboard clear; delete confirm flow.
+
+- [ ] **3.14** D13/D15 Add/Edit + D14 Detail — *Owner:* M1 · *Depends:* 3.13 · *Refs:* AppFlow D13–D15
+  *Done when:* tests: URL normalization preview; duplicate warning + "Save anyway" sends `force:true`; `VERSION_CONFLICT` UI; Encrypted tab shows IV + ct for all 3 fields with copy; password hidden until Show.
+
+- [ ] **3.15** D16 Generator — *Owner:* M1 · *Depends:* 3.8, 2.5 · *Refs:* AppFlow D16
+  *Done when:* tests: last enabled toggle can't be disabled; length bounds; modal "Use this password" returns value to the form.
+
+- [ ] **3.16** D17 Recovery + D18 Settings — *Owner:* M1 · *Depends:* 3.14, 3.7 · *Refs:* AppFlow D17–D18, TRD §5.2
+  *Done when:* tests: theme switch applies `data-theme` and persists; auto-lock options saved; change-MP modal errors; delete-account requires password + `DELETE`; permissions text matches TRD §5.2.
+
+### 3D Cookie tracker & popup
+- [ ] **3.17** Cookie purpose database — *Owner:* M1 · *Depends:* 2.12 · *Refs:* TRD §2.6, §11.4–11.5
+  Commit pinned CSV + LICENSE + NOTICE in `data/open-cookie-database/`; `scripts/build-cookie-db.ts`; generated JSON; `classifier.ts`.
+  *Done when:* tests: exact (`_ga` → analytics/Google Analytics), wildcard prefix, heuristic (`PHPSESSID` → essential, `guessed:true`), unknown; category mapping for all 6 OCD categories; JSON ≤ 600 KB.
+
+- [ ] **3.18** Site + cookie mapping — *Owner:* M1 · *Depends:* 3.17 · *Refs:* TRD §11.1–11.3
+  `site.ts` (tldts, private domains), `cookie-reader.ts` (`toCookieMeta` drops `value`; partitioned flag; party; expiry).
+  *Done when:* tests: `a.b.example.co.uk` → `example.co.uk`; `user.github.io` stays separate; IP/localhost; output objects have **no `value` key** (deep check); session vs persistent expiry.
+
+- [ ] **3.19** Visit recorder + history store — *Owner:* M1 · *Depends:* 3.18, 3.2 · *Refs:* TRD §11.2, §11.6, AppFlow §7
+  *Done when:* tests (fake browser events): commit → hosts collected → completed (2 s debounce, fake timers) → `SiteRecord` upserted; paused → nothing recorded; 500-site cap evicts oldest; prune removes > 30 days; serialized writes under concurrent events; tab close cleans `sv.tabs.v1`.
+
+- [ ] **3.20** Cookie & history handlers — *Owner:* M1 · *Depends:* 3.19, 3.1 · *Refs:* TRD §7, §11.2
+  `cookies.getForActiveTab` (incl. restricted detection), `history.list/get/clear`, `tracking.setPaused`.
+  *Done when:* tests: chrome://, Web Store, extension page → restricted; search filter; clear empties storage.
+
+- [ ] **3.21** Popup UI (P0–P3) + `ui.openDashboard` — *Owner:* M1 · *Depends:* 3.20, 3.8 · *Refs:* AppFlow §4, UI §3, §6.15
+  *Done when:* component tests for every P1/P2 state in AppFlow §4; vault chip reflects state; `ui.openDashboard` focuses an existing dashboard tab instead of opening a duplicate; manual: popup renders ≤ 300 ms on a news site (dev timing log).
+
+### 3E Autofill & capture
+- [ ] **3.22** Form detector — *Owner:* M2 · *Depends:* 0.6 · *Refs:* TRD §10.1–10.2
+  Fixtures in `test/fixtures/`: simple login, login without `<form>`, signup (2 passwords), `new-password`, identifier-first (email then password page), hidden honeypot password, zero-size field, `aria-hidden` container, delayed SPA render.
+  *Done when:* detector returns the correct classification and fields for every fixture.
+
+- [ ] **3.23** Autofill service — *Owner:* M2 · *Depends:* 3.6, 3.1 · *Refs:* TRD §10.3, §12.4–12.6
+  *Done when:* tests: exact-origin only (`https://a.com` ≠ `https://www.a.com` ≠ `http://a.com` ≠ `https://a.com:8443`); `locked` state; `fill` re-checks origin and frameId; rate limit 10/min/tab.
+
+- [ ] **3.24** Filler + content orchestration — *Owner:* M2 · *Depends:* 3.22, 3.23 · *Refs:* TRD §10.4, AppFlow §6 C1
+  *Done when:* tests (jsdom): React-controlled input receives value (native setter + events); pre-typed fields not overwritten; single match fills on load and after delayed render; HTTP non-localhost page does nothing; highlight removed after 2 s.
+
+- [ ] **3.25** Chooser + locked hint — *Owner:* M1 · *Depends:* 3.24, 3.8 · *Refs:* AppFlow C2–C3, UI §8
+  `createShadowRootUi` (closed), `content.css`.
+  *Done when:* tests: chooser keyboard navigation and fill on select; hint shows once per page and opens `#/unlock`; widgets don't affect page styles (shadow root).
+
+- [ ] **3.26** Capture + save/update banner — *Owner:* M2 (logic) + M1 (banner UI) · *Depends:* 3.25 · *Refs:* TRD §10.5, AppFlow C4 + capture sequence
+  `content/capture.ts`, `background/capture-service.ts`, `content/ui/save-banner.ts`.
+  *Done when:* tests: submit/click/Enter triggers dedupe; save vs update vs none decisions; pending survives navigation in same tab and expires at 120 s; `capture.getPending` never returns the password; decision `save` creates the item; locked → `locked` response + toast, nothing stored.
+
+- [ ] **3.27** Real-site smoke test — *Owner:* M1 + M2 · *Depends:* 3.26, 3.21, 3.16
+  Manually test save + autofill + cookie popup on 10 real sites (list them in the Progress log: e.g. GitHub, Wikipedia, a university portal, Reddit, Amazon, Outlook, Facebook, Stack Overflow, a news site, a WordPress blog).
+  *Done when:* results table recorded in the Progress log; each failure has an issue step added to Phase 4 (as 4.x-fix-N) or an explicit "won't fix (non-goal)" note.
+
+---
+
+## Phase 4 — Edge-case tests & hardening
+
+- [ ] **4.1** E2E harness — *Owner:* M2 · *Depends:* 3.27 · *Refs:* TRD §14
+  Playwright config: build extension, launch persistent Chromium context with `--disable-extensions-except` + `--load-extension`; fixture server on `http://localhost:5174` (login, signup, identifier-first, iframe-embedded login from `http://127.0.0.1:5175`, multi-account); Mailpit API helper to read codes; API started against `securevault_test`.
+  *Done when:* a smoke spec opens the popup page and the dashboard page.
+
+- [ ] **4.2** E2E onboarding — *Depends:* 4.1 · register → verify (code from Mailpit) → create vault → Recovery Key confirmed → home.
+- [ ] **4.3** E2E save & autofill — *Depends:* 4.2 · banner save → reload → auto-filled; second account → chooser; changed password → update banner.
+- [ ] **4.4** E2E security negatives — *Depends:* 4.3 · no fill in cross-origin iframe; no fill on different port; no fill into hidden honeypot; no fill on signup form; locked hint when locked; content script cannot read `storage.session` (assert API throws).
+- [ ] **4.5** E2E lock & recovery — *Depends:* 4.3 · idle lock (test hook sets 1-min timeout + fake clock alarm trigger); new browser context → locked; unlock; forgot MP → recover with Recovery Key → items intact; regenerate key → old key rejected.
+- [ ] **4.6** E2E cookie tracker — *Depends:* 4.1 · seed cookie `IDE` for domain `127.0.0.1` with `context.addCookies` (Chrome won't accept a third-party `SameSite=None` cookie over plain HTTP); fixture page on `localhost:5174` sets 1st-party cookies (`session_id`, `_ga`) and loads an image from `127.0.0.1:5175`; popup shows 3 cookies, correct party + categories; History lists the site; pause stops recording; clear empties; `chrome://extensions` → restricted message.
+- [ ] **4.7** Plaintext canary — *Depends:* 4.3 · *Refs:* Schema §7 · `pg_dump` + API logs contain no canary values in UTF-8/Base64/hex.
+- [ ] **4.8** API edge cases — *Depends:* 2.9 · rate-limit 429s; 64 KB body limit (413 mapped to `VALIDATION_ERROR`); unknown keys; malformed Base64; wrong IV length; concurrent updates (one wins, one `VERSION_CONFLICT`); 5,000-item cap.
+- [ ] **4.9** Performance — *Depends:* 4.3, 4.6 · bench script: unlock with 200 items ≤ 2 s; autofill ≤ 500 ms p95 over 20 runs; popup ≤ 300 ms p95. Record numbers in Progress log.
+- [ ] **4.10** Accessibility pass — *Depends:* 3.21, 3.16 · UI §9 checklist on every screen (keyboard-only walkthrough, focus visible, labels, contrast spot-check in both themes); fix issues found.
+- [ ] **4.11** Security review — *Depends:* 4.4, 4.7 · walk TRD §12 rules 1–16, record evidence (file:line or test name) per rule in Progress log; `npm audit --omit=dev` no high/critical.
+- [ ] **4.12** Coverage & docs — *Depends:* 4.11 · coverage gates (crypto ≥ 90 %, API ≥ 80 %, background ≥ 70 %); `README.md` (prereqs, setup, run, load unpacked, demo script for evaluators incl. showing ciphertext in D14 and `psql`); Postman export final.
+- [ ] **4.13** Usability test — *Depends:* 4.12 · 5 participants, tasks: create account, save a login via banner, autofill, find a site's advertising cookies; record success/time vs PRD §6.
+
+---
+
+## Progress log
+
+| Date | Step | Summary of changes (files) | Deviations / notes |
+|---|---|---|---|
+| 2026-11-25 | docs | Created `docs/01–06`, `CLAUDE.md`, `.cursorrules` | Versions resolved from npm registry on this date |
