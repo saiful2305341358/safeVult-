@@ -14,6 +14,8 @@
   "scripts": {
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
+    "db:migrate": "npm -w @securevault/api run migrate -- up",
+    "db:reset": "docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -c \"DROP DATABASE IF EXISTS securevault WITH (FORCE)\" -c \"CREATE DATABASE securevault OWNER securevault_owner\" && npm run db:migrate",
     "dev:api": "npm -w @securevault/api run dev",
     "dev:ext": "npm -w @securevault/extension run dev",
     "build:ext": "npm -w @securevault/extension run build",
