@@ -93,4 +93,9 @@ describe('loadConfig (TRD §4.1)', () => {
     expect(loadConfig(base).CODE_PEPPER).toBe(PEPPER);
     expect(() => loadConfig({ ...base, CODE_PEPPER: PEPPER.slice(1) })).toThrow(ConfigError);
   });
+
+  it('accepts longer whole-byte peppers but rejects an odd number of hex digits', () => {
+    expect(loadConfig({ ...base, CODE_PEPPER: `${PEPPER}ab` }).CODE_PEPPER).toBe(`${PEPPER}ab`);
+    expect(() => loadConfig({ ...base, CODE_PEPPER: `${PEPPER}a` })).toThrow(ConfigError);
+  });
 });

@@ -36,8 +36,11 @@ const envSchema = z
     SMTP_USER: optionalString,
     SMTP_PASS: optionalString,
     SMTP_FROM: z.string().min(3).default('SecureVault <no-reply@securevault.local>'),
-    // SECURITY: TRD §8.4 — HMAC key for email codes, at least 32 bytes of hex.
-    CODE_PEPPER: z.string().regex(/^[0-9a-fA-F]{64,}$/, 'must be at least 64 hex characters'),
+    // SECURITY: TRD §8.4 — HMAC key for email codes, at least 32 bytes of hex. Whole bytes only:
+    // an odd trailing hex digit would be silently dropped when decoding the key.
+    CODE_PEPPER: z
+      .string()
+      .regex(/^(?:[0-9a-fA-F]{2}){32,}$/, 'must be at least 64 hex characters (whole bytes)'),
     CORS_ALLOWED_ORIGINS: z
       .string()
       .default('')
