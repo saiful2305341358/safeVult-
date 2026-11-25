@@ -18,7 +18,11 @@
     "dev:ext": "npm -w @securevault/extension run dev",
     "build:ext": "npm -w @securevault/extension run build",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "typecheck": "npm run typecheck --workspaces && tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "check": "npm run typecheck && npm run lint && npm test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

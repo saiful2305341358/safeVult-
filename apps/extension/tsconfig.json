@@ -4,5 +4,13 @@
     "jsx": "react-jsx",
     "types": []
   },
-  "include": [".wxt/wxt.d.ts", "entrypoints", "src", "scripts", "test", "wxt.config.ts"]
+  "include": [
+    ".wxt/wxt.d.ts",
+    "entrypoints",
+    "src",
+    "scripts",
+    "test",
+    "wxt.config.ts",
+    "vitest.config.ts"
+  ]
 }

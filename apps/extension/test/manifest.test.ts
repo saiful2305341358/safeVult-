@@ -1,9 +1,13 @@
-// Verifies the built manifest against TRD §5.1. Run `npm run build:ext` first.
+// @vitest-environment node
+// Verifies the built manifest against TRD §5.1. The build runs in test/global-setup.ts.
 import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const outDir = new URL('../.output/chrome-mv3/', import.meta.url);
-const manifestUrl = new URL('manifest.json', outDir);
+// Filesystem paths, not `new URL(..., import.meta.url)`: Vite rewrites that pattern into a
+// dev-server asset URL when the WxtVitest plugin is active.
+const outDir = join(import.meta.dirname, '..', '.output', 'chrome-mv3');
+const manifestPath = join(outDir, 'manifest.json');
 
 interface ContentScript {
   matches?: string[];
@@ -14,10 +18,10 @@ interface ContentScript {
 }
 
 function loadManifest(): Record<string, unknown> {
-  if (!existsSync(manifestUrl)) {
+  if (!existsSync(manifestPath)) {
     throw new Error('Build output missing: run `npm run build:ext` before this test.');
   }
-  return JSON.parse(readFileSync(manifestUrl, 'utf8')) as Record<string, unknown>;
+  return JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
 }
 
 describe('built manifest (TRD §5.1)', () => {
@@ -67,7 +71,7 @@ describe('built manifest (TRD §5.1)', () => {
     expect(manifest.options_ui).toEqual({ page: 'dashboard.html#/settings', open_in_tab: true });
     expect(manifest.background).toEqual({ service_worker: 'background.js' });
     for (const file of ['popup.html', 'dashboard.html', 'background.js']) {
-      expect(existsSync(new URL(file, outDir)), file).toBe(true);
+      expect(existsSync(join(outDir, file)), file).toBe(true);
     }
   });
 
@@ -75,7 +79,7 @@ describe('built manifest (TRD §5.1)', () => {
     const icons = manifest.icons as Record<string, string>;
     expect(Object.keys(icons).sort()).toEqual(['128', '16', '32', '48']);
     for (const path of Object.values(icons)) {
-      expect(existsSync(new URL(path, outDir)), path).toBe(true);
+      expect(existsSync(join(outDir, path)), path).toBe(true);
     }
   });
 

@@ -22,7 +22,11 @@ export default defineConfig(
   {
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        projectService: {
+          // Package Vitest configs sit beside the browser-only src tsconfig (no Node types);
+          // lint them with the root tsconfig.json. They are type-checked via test/tsconfig.json.
+          allowDefaultProject: ['packages/*/vitest.config.ts'],
+        },
         tsconfigRootDir: import.meta.dirname,
       },
     },

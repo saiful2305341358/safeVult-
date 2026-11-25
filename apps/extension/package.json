@@ -21,6 +21,7 @@
     "@types/react": "19.3.2",
     "@types/react-dom": "19.3.0",
     "@wxt-dev/module-react": "1.2.2",
+    "jsdom": "31.0.1",
     "tailwindcss": "4.3.5",
     "vite": "8.3.8",
     "wxt": "0.21.5"
