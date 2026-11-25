@@ -5,7 +5,11 @@
 import { ConfigError, loadConfig, type Config } from './config.js';
 import { createApp } from './app.js';
 import { createPool } from './db/pool.js';
+import type { ServiceDeps } from './deps.js';
+import { createMailer } from './email/mailer.js';
+import { systemClock } from './lib/time.js';
 import { createLogger } from './logger.js';
+import { createAuthRouter } from './modules/auth/routes.js';
 
 function readConfig(): Config {
   try {
@@ -22,9 +26,16 @@ function readConfig(): Config {
 
 const config = readConfig();
 const logger = createLogger(config);
-// App role only (RLS enforced). Feature routers receive this pool from plan step 1.8 on.
+// App role only (RLS enforced).
 const pool = createPool({ connectionString: config.DATABASE_URL, logger });
-const app = createApp({ config, logger });
+const deps: ServiceDeps = {
+  config,
+  logger,
+  pool,
+  clock: systemClock,
+  mailer: createMailer(config),
+};
+const app = createApp({ config, logger, routers: [createAuthRouter(deps)] });
 
 const server = app.listen(config.PORT, (err?: Error) => {
   if (err) {
