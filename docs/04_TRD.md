@@ -455,6 +455,7 @@ Validation limits (zod, shared): email ≤ 254 chars, lower-cased & trimmed; acc
 ```json
 { "error": { "code": "VALIDATION_ERROR", "message": "Human readable", "details": { "fieldErrors": { "email": ["Invalid email"] } } } }
 ```
+`VALIDATION_ERROR` details: `fieldErrors` (field → messages, always present) plus optional `formErrors` (string[]) for problems not tied to one field — unknown keys, missing/non-object body. Messages never echo submitted values.
 `ErrorCode` (shared union): `VALIDATION_ERROR` 400 · `UNAUTHORIZED` 401 · `FORBIDDEN` 403 · `EMAIL_NOT_VERIFIED` 403 · `NOT_FOUND` 404 · `VAULT_NOT_FOUND` 404 · `ITEM_NOT_FOUND` 404 · `CONFLICT` 409 · `VAULT_EXISTS` 409 · `VERSION_CONFLICT` 409 · `RECOVERY_GRANT_EXPIRED` 410 · `ACCOUNT_LOCKED` 423 · `INVALID_CREDENTIALS` 401 · `CODE_INVALID` 400 · `CODE_EXPIRED` 400 · `CODE_ATTEMPTS_EXCEEDED` 429 · `RATE_LIMITED` 429 · `ITEM_LIMIT_REACHED` 409 · `INTERNAL_ERROR` 500.
 Extension-only codes: `NETWORK_ERROR`, `WRONG_MASTER_PASSWORD`, `WRONG_RECOVERY_KEY`, `RECOVERY_KEY_TYPO`, `VAULT_LOCKED`, `DECRYPT_FAILED`, `ORIGIN_MISMATCH`, `DUPLICATE_ITEM`, `RESTRICTED_PAGE`.
 Never return stack traces; 500s log the error with request id and return `INTERNAL_ERROR`.
@@ -694,3 +695,4 @@ Coverage gates: crypto ≥ 90 % lines, API ≥ 80 %, extension background ≥ 70
 | D-11 | 2026-11-25 | Solo developer builds the whole project; plan steps have no owners and run in order; 12-week schedule kept | user decision (originally a two-person split) |
 | D-12 | 2026-11-25 | Relative imports use `.js` extensions; package `src` type-checked without Node types, `test/` with them | one import style valid under Bundler and NodeNext; keeps shared/crypto browser-safe |
 | D-13 | 2026-11-25 | Pre-paint theme bootstrap is an external `public/theme-boot.js`, not an inline script (UI §1.3 corrected) | MV3 extension-page CSP `script-src 'self'` blocks inline scripts |
+| D-14 | 2026-11-25 | `VALIDATION_ERROR.details` may include `formErrors` next to `fieldErrors`; rate limiting is switched off by an app option (`createApp({ rateLimit: { enabled } })`), not an env var | `.strict()` unknown-key errors have no field to attach to; keeps TRD §4.1 env table unchanged while tests can disable limits |

@@ -6,6 +6,7 @@ import { loadConfig, type Config } from '../src/config.js';
 import { createPool, type Pool } from '../src/db/pool.js';
 import type { Mailer, OutgoingMail } from '../src/email/mailer.js';
 import type { Clock } from '../src/lib/time.js';
+import { generateToken, hashToken } from '../src/lib/tokens.js';
 import { createLogger, type Logger } from '../src/logger.js';
 
 /** A valid test configuration pointing at the test database (app role). */
@@ -153,6 +154,8 @@ export interface CreateTestAppOptions {
   config?: Record<string, string>;
   /** Build feature routers from the shared deps; mounted under `/api/v1`. */
   routers?: (deps: TestDeps) => Router[];
+  /** Rate limits are off in tests unless a test turns them on (plan step 1.7). */
+  rateLimit?: boolean;
 }
 
 /** App wired to the test database, an in-memory mailer, a fixed clock, and a captured log. */
@@ -170,6 +173,7 @@ export function createTestApp(options: CreateTestAppOptions = {}): TestApp {
     config,
     logger: deps.logger,
     routers: options.routers?.(deps) ?? [],
+    rateLimit: { enabled: options.rateLimit ?? false },
   });
   return {
     ...deps,
@@ -178,4 +182,61 @@ export function createTestApp(options: CreateTestAppOptions = {}): TestApp {
     rawLogs: capture.raw,
     close: () => deps.pool.end(),
   };
+}
+
+// ---------- auth fixtures ----------
+
+/** Satisfies the users_password_hash_fmt CHECK; not a real password hash. */
+export const FAKE_PASSWORD_HASH = `$2b$12$${'a'.repeat(53)}`;
+
+/** Insert a user directly (app role). Verified unless `verified: false`. */
+export async function insertUser(
+  pool: Pool,
+  email: string,
+  { verified = true, createdAt }: { verified?: boolean; createdAt?: Date } = {},
+): Promise<string> {
+  const at = createdAt ?? new Date();
+  const { rows } = await pool.query<{ id: string }>(
+    `INSERT INTO users (email, password_hash, email_verified_at, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $4) RETURNING id`,
+    [email, FAKE_PASSWORD_HASH, verified ? at : null, at],
+  );
+  const id = rows[0]?.id;
+  if (id === undefined) throw new Error('user not created');
+  return id;
+}
+
+export interface SessionFixture {
+  token: string;
+  sessionId: string;
+}
+
+/**
+ * Insert a session row for `userId` and return its plaintext token. Defaults: a live 30-day
+ * session created at `now`.
+ */
+export async function insertSession(
+  pool: Pool,
+  userId: string,
+  now: Date,
+  overrides: { createdAt?: Date; expiresAt?: Date; lastUsedAt?: Date; revokedAt?: Date } = {},
+): Promise<SessionFixture> {
+  const token = generateToken();
+  const createdAt = overrides.createdAt ?? now;
+  const expiresAt = overrides.expiresAt ?? new Date(createdAt.getTime() + 30 * 24 * 3_600_000);
+  const { rows } = await pool.query<{ id: string }>(
+    `INSERT INTO sessions (user_id, token_hash, created_at, last_used_at, expires_at, revoked_at)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+    [
+      userId,
+      hashToken(token),
+      createdAt,
+      overrides.lastUsedAt ?? createdAt,
+      expiresAt,
+      overrides.revokedAt ?? null,
+    ],
+  );
+  const sessionId = rows[0]?.id;
+  if (sessionId === undefined) throw new Error('session not created');
+  return { token, sessionId };
 }
