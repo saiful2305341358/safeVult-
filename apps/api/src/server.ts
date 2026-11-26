@@ -9,6 +9,7 @@ import type { ServiceDeps } from './deps.js';
 import { createMailer } from './email/mailer.js';
 import { systemClock } from './lib/time.js';
 import { createLogger } from './logger.js';
+import { createAccountRouter } from './modules/account/routes.js';
 import { createAuthRouter } from './modules/auth/routes.js';
 
 function readConfig(): Config {
@@ -35,7 +36,11 @@ const deps: ServiceDeps = {
   clock: systemClock,
   mailer: createMailer(config),
 };
-const app = createApp({ config, logger, routers: [createAuthRouter(deps)] });
+const app = createApp({
+  config,
+  logger,
+  routers: [createAuthRouter(deps), createAccountRouter(deps)],
+});
 
 const server = app.listen(config.PORT, (err?: Error) => {
   if (err) {

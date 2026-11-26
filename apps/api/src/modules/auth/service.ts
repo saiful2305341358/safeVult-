@@ -25,13 +25,14 @@ import {
   findUserByEmailForUpdate,
   findUserForLogin,
   insertUnverifiedUser,
-  loadUserDto,
   markEmailVerified,
   recordFailedLogin,
   recordSuccessfulLogin,
+  revokeSession,
   updatePasswordHash,
   type UserRow,
 } from './repo.js';
+import { loadUserDto } from '../account/repo.js';
 import { createSession, type NewSession } from './sessions.js';
 
 /**
@@ -213,4 +214,9 @@ async function sendVerificationForLogin(deps: ServiceDeps, email: string): Promi
     if (!(isAppError(err) && err.code === 'RATE_LIMITED')) throw err;
   }
   if (issued !== undefined) deliverCode(deps, issued);
+}
+
+/** POST /auth/logout (Schema §5.2): revoke the session that made the request. */
+export async function logout(deps: ServiceDeps, sessionId: string): Promise<void> {
+  await revokeSession(deps.pool, sessionId, deps.clock.now());
 }

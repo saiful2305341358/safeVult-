@@ -11,8 +11,9 @@ import {
 } from '@securevault/shared';
 import express, { type Router } from 'express';
 import type { ServiceDeps } from '../../deps.js';
+import { getAuth, requireAuth } from '../../middleware/require-auth.js';
 import { validate } from '../../middleware/validate.js';
-import { login, register, resendCode, verifyEmail } from './service.js';
+import { login, logout, register, resendCode, verifyEmail } from './service.js';
 
 export function createAuthRouter(deps: ServiceDeps): Router {
   const router = express.Router();
@@ -38,6 +39,11 @@ export function createAuthRouter(deps: ServiceDeps): Router {
 
   router.post('/auth/login', validate(loginBodySchema), async (req, res) => {
     res.status(200).json(await login(deps, req.body as LoginBody, req.get('user-agent')));
+  });
+
+  router.post('/auth/logout', requireAuth(deps), async (req, res) => {
+    await logout(deps, getAuth(req).sessionId);
+    res.status(204).end();
   });
 
   return router;
