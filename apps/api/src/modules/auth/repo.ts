@@ -2,6 +2,7 @@
  * Auth-table queries (Schema §1: users, email_codes, sessions are touched only by the auth and
  * account modules and requireAuth). Parameterized SQL only (TRD §12.10).
  */
+import type { UserDTO } from '@securevault/shared';
 import type { PoolClient } from '../../db/pool.js';
 
 export interface UserRow {
@@ -49,4 +50,42 @@ export async function updatePasswordHash(
   passwordHash: string,
 ): Promise<void> {
   await client.query('UPDATE users SET password_hash = $2 WHERE id = $1', [userId, passwordHash]);
+}
+
+/** Mark the user's email verified (idempotent: keeps the first verification time). */
+export async function markEmailVerified(
+  client: PoolClient,
+  userId: string,
+  now: Date,
+): Promise<void> {
+  await client.query(
+    'UPDATE users SET email_verified_at = COALESCE(email_verified_at, $2) WHERE id = $1',
+    [userId, now],
+  );
+}
+
+/**
+ * `UserDTO` (TRD §8.1). Must run inside `withUserTx(userId)`: `hasVault` reads `vault_keys`,
+ * which RLS hides unless `app.user_id` is set (TRD §12.9).
+ */
+export async function loadUserDto(client: PoolClient, userId: string): Promise<UserDTO> {
+  const { rows } = await client.query<{
+    id: string;
+    email: string;
+    created_at: Date;
+    has_vault: boolean;
+  }>(
+    `SELECT u.id, u.email, u.created_at,
+            EXISTS (SELECT 1 FROM vault_keys k WHERE k.user_id = u.id) AS has_vault
+       FROM users u WHERE u.id = $1`,
+    [userId],
+  );
+  const row = rows[0];
+  if (row === undefined) throw new Error('user not found');
+  return {
+    id: row.id,
+    email: row.email,
+    hasVault: row.has_vault,
+    createdAt: row.created_at.toISOString(),
+  };
 }

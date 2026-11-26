@@ -8,7 +8,7 @@
 import { AppError, AUTH, type EmailCodePurpose } from '@securevault/shared';
 import type { PoolClient } from '../../db/pool.js';
 import { sendCodeEmail } from '../../email/mailer.js';
-import { generateCode, hmacCode } from '../../lib/codes.js';
+import { generateCode, hmacCode, verifyCode } from '../../lib/codes.js';
 import type { ServiceDeps } from '../../deps.js';
 import { RATE_LIMITED_MESSAGE } from '../../middleware/rate-limits.js';
 
@@ -71,6 +71,77 @@ export async function issueCode(
     ],
   );
   return { userId: user.id, email: user.email, purpose, code };
+}
+
+/** Client-facing messages (copy: AppFlow D3). `CODE_INVALID` carries `details.attemptsLeft`. */
+export const CODE_INVALID_MESSAGE = "That code isn't right.";
+export const CODE_EXPIRED_MESSAGE = 'This code has expired. Request a new one.';
+export const CODE_ATTEMPTS_EXCEEDED_MESSAGE = 'Too many attempts. Request a new code.';
+
+/**
+ * Result of checking a submitted code. Failures are *returned*, not thrown, because a wrong
+ * attempt must be committed (attempts + 1) before the error reaches the client: throwing inside
+ * `withTx` would roll the counter back and allow unlimited guesses.
+ */
+export type CodeCheck = { ok: true } | { ok: false; error: AppError };
+
+/**
+ * Check `code` against the active (latest unconsumed) code for (user, purpose), inside the
+ * caller's transaction (Schema §5.1):
+ *   - none, or expired                → CODE_EXPIRED
+ *   - already 5 failed attempts       → CODE_ATTEMPTS_EXCEEDED
+ *   - mismatch                        → attempts + 1 → CODE_INVALID {attemptsLeft},
+ *                                       or CODE_ATTEMPTS_EXCEEDED when that was the 5th miss
+ *   - match                           → consumed_at = now (single use)
+ * The code row is locked so concurrent guesses can't share one attempt count.
+ */
+export async function checkCode(
+  client: PoolClient,
+  deps: Pick<ServiceDeps, 'config' | 'clock'>,
+  userId: string,
+  purpose: EmailCodePurpose,
+  code: string,
+): Promise<CodeCheck> {
+  const now = deps.clock.now();
+  const { rows } = await client.query<{
+    id: string;
+    code_hmac: string;
+    attempts: number;
+    expires_at: Date;
+  }>(
+    `SELECT id, code_hmac, attempts, expires_at FROM email_codes
+      WHERE user_id = $1 AND purpose = $2 AND consumed_at IS NULL
+      ORDER BY created_at DESC LIMIT 1
+      FOR UPDATE`,
+    [userId, purpose],
+  );
+  const active = rows[0];
+  if (active === undefined || active.expires_at.getTime() <= now.getTime()) {
+    return { ok: false, error: new AppError('CODE_EXPIRED', CODE_EXPIRED_MESSAGE) };
+  }
+  if (active.attempts >= AUTH.codeMaxAttempts) {
+    return {
+      ok: false,
+      error: new AppError('CODE_ATTEMPTS_EXCEEDED', CODE_ATTEMPTS_EXCEEDED_MESSAGE),
+    };
+  }
+
+  // SECURITY: TRD §8.4 — constant-time HMAC compare; plaintext codes are never stored.
+  if (!verifyCode(deps.config.CODE_PEPPER, purpose, userId, code, active.code_hmac)) {
+    const attempts = active.attempts + 1;
+    await client.query('UPDATE email_codes SET attempts = $2 WHERE id = $1', [active.id, attempts]);
+    const attemptsLeft = AUTH.codeMaxAttempts - attempts;
+    return {
+      ok: false,
+      error:
+        attemptsLeft > 0
+          ? new AppError('CODE_INVALID', CODE_INVALID_MESSAGE, { attemptsLeft })
+          : new AppError('CODE_ATTEMPTS_EXCEEDED', CODE_ATTEMPTS_EXCEEDED_MESSAGE),
+    };
+  }
+
+  await client.query('UPDATE email_codes SET consumed_at = $2 WHERE id = $1', [active.id, now]);
+  return { ok: true };
 }
 
 /**
