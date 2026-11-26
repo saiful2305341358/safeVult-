@@ -5,6 +5,7 @@ import {
   accountPasswordSchema,
   charCount,
   codeSchema,
+  deleteAccountBodySchema,
   emailSchema,
   loginBodySchema,
   passwordResetConfirmBodySchema,
@@ -117,6 +118,7 @@ describe('request bodies', () => {
       passwordResetConfirmBodySchema,
       { email, code: '123456', newPassword: password },
     ],
+    ['DELETE /me', deleteAccountBodySchema, { password }],
   ] as const)('%s accepts a valid body and rejects unknown keys', (_name, schema, body) => {
     expect(schema.safeParse(body).success).toBe(true);
     const result = schema.safeParse({ ...body, isAdmin: true });
@@ -129,6 +131,14 @@ describe('request bodies', () => {
     expect(verifyEmailBodySchema.safeParse({ code: '123456' }).success).toBe(false);
     expect(passwordResetConfirmBodySchema.safeParse({ email, code: '123456' }).success).toBe(false);
     expect(registerBodySchema.safeParse(null).success).toBe(false);
+    expect(deleteAccountBodySchema.safeParse({}).success).toBe(false);
+  });
+
+  it('DELETE /me applies the account-password rules', () => {
+    expect(deleteAccountBodySchema.safeParse({ password: 'short' }).success).toBe(false);
+    expect(deleteAccountBodySchema.safeParse({ password: `${'€'.repeat(24)}a` }).success).toBe(
+      false,
+    );
   });
 
   it('resend-code only allows verify_email and reset_password', () => {

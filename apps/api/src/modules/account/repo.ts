@@ -3,7 +3,7 @@
  * (TRD §12.9). Parameterized SQL only (TRD §12.10).
  */
 import type { UserDTO } from '@securevault/shared';
-import type { PoolClient } from '../../db/pool.js';
+import type { Pool, PoolClient } from '../../db/pool.js';
 
 /**
  * `UserDTO` (TRD §8.1). Must run inside `withUserTx(userId)`: `hasVault` reads `vault_keys`,
@@ -29,4 +29,26 @@ export async function loadUserDto(client: PoolClient, userId: string): Promise<U
     hasVault: row.has_vault,
     createdAt: row.created_at.toISOString(),
   };
+}
+
+/** The stored bcrypt hash, for re-authenticating a destructive action. */
+export async function findPasswordHash(
+  client: Pool | PoolClient,
+  userId: string,
+): Promise<string | undefined> {
+  const { rows } = await client.query<{ password_hash: string }>(
+    'SELECT password_hash FROM users WHERE id = $1',
+    [userId],
+  );
+  return rows[0]?.password_hash;
+}
+
+/**
+ * Delete the user (Schema §5.7). Every other table references users ON DELETE CASCADE, so
+ * email codes, sessions, recovery grants, vault keys and vault items go in the same statement.
+ * Returns false if the user was already gone.
+ */
+export async function deleteUser(client: PoolClient, userId: string): Promise<boolean> {
+  const { rowCount } = await client.query('DELETE FROM users WHERE id = $1', [userId]);
+  return rowCount === 1;
 }

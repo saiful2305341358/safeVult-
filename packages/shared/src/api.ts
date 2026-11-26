@@ -104,6 +104,9 @@ export const passwordResetConfirmBodySchema = z
   .object({ email: emailSchema, code: codeSchema, newPassword: accountPasswordSchema })
   .strict();
 
+/** DELETE /me — the account password confirms the deletion. */
+export const deleteAccountBodySchema = z.object({ password: accountPasswordSchema }).strict();
+
 // ---------------------------------------------------------------------------
 // Responses (TRD §8.1–8.2)
 // ---------------------------------------------------------------------------
@@ -137,5 +140,6 @@ export type ResendCodeBody = z.infer<typeof resendCodeBodySchema>;
 export type LoginBody = z.infer<typeof loginBodySchema>;
 export type PasswordResetRequestBody = z.infer<typeof passwordResetRequestBodySchema>;
 export type PasswordResetConfirmBody = z.infer<typeof passwordResetConfirmBodySchema>;
+export type DeleteAccountBody = z.infer<typeof deleteAccountBodySchema>;
 export type UserDTO = z.infer<typeof userDtoSchema>;
 export type TokenResponse = z.infer<typeof tokenResponseSchema>;
