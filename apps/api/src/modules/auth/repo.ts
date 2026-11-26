@@ -152,3 +152,28 @@ export async function revokeSession(
     now,
   ]);
 }
+
+/** Password reset (Schema §5.3): new hash, and any failure count or lock is cleared. */
+export async function resetPasswordAndLockout(
+  client: PoolClient,
+  userId: string,
+  passwordHash: string,
+): Promise<void> {
+  await client.query(
+    `UPDATE users SET password_hash = $2, failed_login_count = 0, locked_until = NULL
+      WHERE id = $1`,
+    [userId, passwordHash],
+  );
+}
+
+/** Revoke every live session of a user (password reset; TRD §8.4). */
+export async function revokeAllSessions(
+  client: PoolClient,
+  userId: string,
+  now: Date,
+): Promise<void> {
+  await client.query(
+    'UPDATE sessions SET revoked_at = $2 WHERE user_id = $1 AND revoked_at IS NULL',
+    [userId, now],
+  );
+}

@@ -1,9 +1,11 @@
+import { randomBytes, randomUUID } from 'node:crypto';
 import { Writable } from 'node:stream';
 import type { Express, Router } from 'express';
 import pg from 'pg';
 import { createApp } from '../src/app.js';
 import { loadConfig, type Config } from '../src/config.js';
 import { createPool, type Pool } from '../src/db/pool.js';
+import { withUserTx } from '../src/db/tx.js';
 import type { Mailer, OutgoingMail } from '../src/email/mailer.js';
 import type { Clock } from '../src/lib/time.js';
 import { generateToken, hashToken } from '../src/lib/tokens.js';
@@ -239,4 +241,51 @@ export async function insertSession(
   const sessionId = rows[0]?.id;
   if (sessionId === undefined) throw new Error('session not created');
   return { token, sessionId };
+}
+
+// ---------- vault fixtures (random ciphertext, inserted under the owner's RLS scope) ----------
+
+/** Insert a vault_keys row for `userId`. */
+export async function insertVaultKeys(pool: Pool, userId: string): Promise<void> {
+  await withUserTx(pool, userId, async (c) => {
+    await c.query(
+      `INSERT INTO vault_keys
+         (user_id, kdf_algorithm, kdf_params, kdf_salt, wrapped_dek_iv, wrapped_dek_ct,
+          recovery_salt, recovery_wrapped_dek_iv, recovery_wrapped_dek_ct)
+       VALUES ($1, 'argon2id', '{"memoryKiB": 65536, "iterations": 3, "parallelism": 1}',
+               $2, $3, $4, $5, $6, $7)`,
+      [
+        userId,
+        randomBytes(16),
+        randomBytes(12),
+        randomBytes(48),
+        randomBytes(16),
+        randomBytes(12),
+        randomBytes(48),
+      ],
+    );
+  });
+}
+
+/** Insert one vault_items row for `userId`; returns its id. */
+export async function insertVaultItem(pool: Pool, userId: string): Promise<string> {
+  const id = randomUUID();
+  await withUserTx(pool, userId, async (c) => {
+    await c.query(
+      `INSERT INTO vault_items
+         (id, user_id, url_iv, url_ct, username_iv, username_ct, password_iv, password_ct)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        id,
+        userId,
+        randomBytes(12),
+        randomBytes(32),
+        randomBytes(12),
+        randomBytes(32),
+        randomBytes(12),
+        randomBytes(32),
+      ],
+    );
+  });
+  return id;
 }

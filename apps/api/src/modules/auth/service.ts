@@ -4,6 +4,8 @@ import {
   AUTH,
   isAppError,
   type LoginBody,
+  type PasswordResetConfirmBody,
+  type PasswordResetRequestBody,
   type RegisterBody,
   type ResendCodeBody,
   type TokenResponse,
@@ -28,6 +30,8 @@ import {
   markEmailVerified,
   recordFailedLogin,
   recordSuccessfulLogin,
+  resetPasswordAndLockout,
+  revokeAllSessions,
   revokeSession,
   updatePasswordHash,
   type UserRow,
@@ -219,4 +223,50 @@ async function sendVerificationForLogin(deps: ServiceDeps, email: string): Promi
 /** POST /auth/logout (Schema §5.2): revoke the session that made the request. */
 export async function logout(deps: ServiceDeps, sessionId: string): Promise<void> {
   await revokeSession(deps.pool, sessionId, deps.clock.now());
+}
+
+/**
+ * POST /auth/password-reset/request (Schema §5.3). Issues and emails a reset_password code only
+ * when a *verified* account has this email; always 202 `{}` otherwise (TRD §12.14). The 60 s
+ * per-(user, purpose) cooldown answers RATE_LIMITED, as for register and resend.
+ */
+export async function requestPasswordReset(
+  deps: ServiceDeps,
+  body: PasswordResetRequestBody,
+): Promise<void> {
+  const issued = await withTx(deps.pool, async (client): Promise<IssuedCode | undefined> => {
+    const user = await findUserByEmailForUpdate(client, body.email);
+    if (user === undefined || !user.verified) return undefined;
+    return issueCode(client, deps, user, 'reset_password');
+  });
+  if (issued !== undefined) deliverCode(deps, issued);
+}
+
+/**
+ * POST /auth/password-reset/confirm (Schema §5.3). A valid reset_password code replaces the
+ * account password hash, clears the login lockout, and revokes **all** sessions → 204.
+ * Vault data is untouched: it is encrypted under the Master Password, not this password.
+ * Code failures follow `checkCode` (attempts committed before the error is thrown).
+ */
+export async function confirmPasswordReset(
+  deps: ServiceDeps,
+  body: PasswordResetConfirmBody,
+): Promise<void> {
+  // Hashed before the transaction so the code row isn't locked for the bcrypt time.
+  const passwordHash = await hashPassword(body.newPassword);
+
+  const outcome = await withTx(deps.pool, async (client): Promise<CodeCheck> => {
+    const user = await findUserByEmailForUpdate(client, body.email);
+    if (user === undefined || !user.verified) {
+      return { ok: false, error: new AppError('CODE_EXPIRED', CODE_EXPIRED_MESSAGE) };
+    }
+    const check = await checkCode(client, deps, user.id, 'reset_password', body.code);
+    if (!check.ok) return check;
+
+    await resetPasswordAndLockout(client, user.id, passwordHash);
+    // SECURITY: TRD §8.4 — a password reset signs out every device.
+    await revokeAllSessions(client, user.id, deps.clock.now());
+    return check;
+  });
+  if (!outcome.ok) throw outcome.error; // after COMMIT: the attempt counter persists
 }

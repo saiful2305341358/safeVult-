@@ -3,10 +3,9 @@ import { randomBytes } from 'node:crypto';
 import { userDtoSchema } from '@securevault/shared';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { withUserTx } from '../src/db/tx.js';
 import { createAccountRouter } from '../src/modules/account/routes.js';
 import { createAuthRouter } from '../src/modules/auth/routes.js';
-import { createTestApp, insertSession, insertUser, resetDb } from './helpers.js';
+import { createTestApp, insertSession, insertUser, insertVaultKeys, resetDb } from './helpers.js';
 
 const NOW = new Date('2026-07-01T09:00:00.000Z');
 const MINUTE = 60_000;
@@ -36,28 +35,6 @@ describe('logout and /me', () => {
     return row;
   }
 
-  /** A vault_keys row (random ciphertext), inserted under the owner's RLS scope. */
-  async function insertVaultKeys(userId: string): Promise<void> {
-    await withUserTx(t.pool, userId, async (c) => {
-      await c.query(
-        `INSERT INTO vault_keys
-           (user_id, kdf_algorithm, kdf_params, kdf_salt, wrapped_dek_iv, wrapped_dek_ct,
-            recovery_salt, recovery_wrapped_dek_iv, recovery_wrapped_dek_ct)
-         VALUES ($1, 'argon2id', '{"memoryKiB": 65536, "iterations": 3, "parallelism": 1}',
-                 $2, $3, $4, $5, $6, $7)`,
-        [
-          userId,
-          randomBytes(16),
-          randomBytes(12),
-          randomBytes(48),
-          randomBytes(16),
-          randomBytes(12),
-          randomBytes(48),
-        ],
-      );
-    });
-  }
-
   beforeEach(async () => {
     await resetDb();
     t.clock.set(NOW);
@@ -83,7 +60,7 @@ describe('logout and /me', () => {
     it('hasVault:true once the user has a vault_keys row', async () => {
       const id = await insertUser(t.pool, 'nadia@example.com', { createdAt: NOW });
       const { token } = await insertSession(t.pool, id, NOW);
-      await insertVaultKeys(id);
+      await insertVaultKeys(t.pool, id);
       const res = await me(token).expect(200);
       expect((res.body as { hasVault: boolean }).hasVault).toBe(true);
     });
@@ -91,7 +68,7 @@ describe('logout and /me', () => {
     it("hasVault reflects only the caller's own vault (RLS)", async () => {
       const a = await insertUser(t.pool, 'a@example.com', { createdAt: NOW });
       const b = await insertUser(t.pool, 'b@example.com', { createdAt: NOW });
-      await insertVaultKeys(b);
+      await insertVaultKeys(t.pool, b);
       const { token } = await insertSession(t.pool, a, NOW);
       const res = await me(token).expect(200);
       expect(res.body).toMatchObject({ id: a, email: 'a@example.com', hasVault: false });

@@ -1,10 +1,14 @@
 /** Auth routes (TRD §8.2), mounted under `/api/v1`. */
 import {
   loginBodySchema,
+  passwordResetConfirmBodySchema,
+  passwordResetRequestBodySchema,
   registerBodySchema,
   resendCodeBodySchema,
   verifyEmailBodySchema,
   type LoginBody,
+  type PasswordResetConfirmBody,
+  type PasswordResetRequestBody,
   type RegisterBody,
   type ResendCodeBody,
   type VerifyEmailBody,
@@ -13,7 +17,15 @@ import express, { type Router } from 'express';
 import type { ServiceDeps } from '../../deps.js';
 import { getAuth, requireAuth } from '../../middleware/require-auth.js';
 import { validate } from '../../middleware/validate.js';
-import { login, logout, register, resendCode, verifyEmail } from './service.js';
+import {
+  confirmPasswordReset,
+  login,
+  logout,
+  register,
+  requestPasswordReset,
+  resendCode,
+  verifyEmail,
+} from './service.js';
 
 export function createAuthRouter(deps: ServiceDeps): Router {
   const router = express.Router();
@@ -45,6 +57,25 @@ export function createAuthRouter(deps: ServiceDeps): Router {
     await logout(deps, getAuth(req).sessionId);
     res.status(204).end();
   });
+
+  router.post(
+    '/auth/password-reset/request',
+    validate(passwordResetRequestBodySchema),
+    async (req, res) => {
+      await requestPasswordReset(deps, req.body as PasswordResetRequestBody);
+      // Same answer whether or not the email has an account (TRD §12.14).
+      res.status(202).json({});
+    },
+  );
+
+  router.post(
+    '/auth/password-reset/confirm',
+    validate(passwordResetConfirmBodySchema),
+    async (req, res) => {
+      await confirmPasswordReset(deps, req.body as PasswordResetConfirmBody);
+      res.status(204).end();
+    },
+  );
 
   return router;
 }
