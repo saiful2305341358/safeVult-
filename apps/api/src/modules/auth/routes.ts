@@ -1,8 +1,10 @@
 /** Auth routes (TRD §8.2), mounted under `/api/v1`. */
 import {
+  loginBodySchema,
   registerBodySchema,
   resendCodeBodySchema,
   verifyEmailBodySchema,
+  type LoginBody,
   type RegisterBody,
   type ResendCodeBody,
   type VerifyEmailBody,
@@ -10,7 +12,7 @@ import {
 import express, { type Router } from 'express';
 import type { ServiceDeps } from '../../deps.js';
 import { validate } from '../../middleware/validate.js';
-import { register, resendCode, verifyEmail } from './service.js';
+import { login, register, resendCode, verifyEmail } from './service.js';
 
 export function createAuthRouter(deps: ServiceDeps): Router {
   const router = express.Router();
@@ -32,6 +34,10 @@ export function createAuthRouter(deps: ServiceDeps): Router {
     await resendCode(deps, req.body as ResendCodeBody);
     // Same answer whether or not the email has an account (TRD §12.14).
     res.status(202).json({});
+  });
+
+  router.post('/auth/login', validate(loginBodySchema), async (req, res) => {
+    res.status(200).json(await login(deps, req.body as LoginBody, req.get('user-agent')));
   });
 
   return router;
