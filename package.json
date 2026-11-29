@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "SecureVault \u2014 browser-based password manager and cookie privacy tracker (capstone).",
+  "description": "SecureVault — browser-based password manager and cookie privacy tracker (capstone).",
+  "license": "MIT",
   "workspaces": [
     "packages/*",
     "apps/*"

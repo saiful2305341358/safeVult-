@@ -85,3 +85,7 @@ The full threat model and constraints are in [docs/04_TRD.md](docs/04_TRD.md) §
 ## Credits
 
 The agent design skills in `.claude/skills/` are vendored from [pbakaus/impeccable](https://github.com/pbakaus/impeccable) and [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills), under their respective licenses. The pinned commits are in [skills-lock.json](skills-lock.json).
+
+## License
+
+[MIT](LICENSE) © 2026 Saiful Islam. Vendored third-party skills in `.claude/skills/` keep their own licenses.
