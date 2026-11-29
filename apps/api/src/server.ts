@@ -7,6 +7,7 @@ import { createApp } from './app.js';
 import { createPool } from './db/pool.js';
 import type { ServiceDeps } from './deps.js';
 import { createMailer } from './email/mailer.js';
+import { startCleanupJob } from './jobs/cleanup.js';
 import { systemClock } from './lib/time.js';
 import { createLogger } from './logger.js';
 import { createAccountRouter } from './modules/account/routes.js';
@@ -50,13 +51,19 @@ const server = app.listen(config.PORT, (err?: Error) => {
   logger.info({ port: config.PORT }, 'SecureVault API listening');
 });
 
+// Schema §6: housekeeping at startup and every 60 minutes.
+const cleanupJob = startCleanupJob(deps);
+
 function shutdown(signal: NodeJS.Signals): void {
   logger.info({ signal }, 'shutting down');
   server.close(() => {
-    pool.end().then(
-      () => process.exit(0),
-      () => process.exit(1),
-    );
+    cleanupJob
+      .stop()
+      .then(() => pool.end())
+      .then(
+        () => process.exit(0),
+        () => process.exit(1),
+      );
   });
   // Don't hang forever on keep-alive connections.
   setTimeout(() => process.exit(1), 10_000).unref();
