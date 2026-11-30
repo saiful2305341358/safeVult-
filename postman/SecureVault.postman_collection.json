@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "4775944b-ff33-484d-a153-fa76a9d6c9ad",
     "name": "SecureVault API",
-    "description": "SecureVault REST API (TRD \u00a78.2). Select the **SecureVault (local)** environment, start the stack (`npm run db:up`, `npm run dev:api`), then run the folders in order, copying email codes from Mailpit (http://localhost:8025) between them.",
+    "description": "SecureVault REST API (TRD §8.2). Select the **SecureVault (local)** environment, start the stack (`npm run db:up`, `npm run dev:api`), then run the folders in order, copying email codes from Mailpit (http://localhost:8025) between them.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -31,6 +31,45 @@
               "raw": "{{baseUrl}}/health",
               "host": ["{{baseUrl}}"],
               "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "Register — invalid body (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "const err = pm.response.json().error;",
+                  "pm.test('VALIDATION_ERROR with field + form errors', () => { pm.expect(err.code).to.eql('VALIDATION_ERROR'); pm.expect(err.details.fieldErrors).to.be.an('object'); pm.expect(err.details.formErrors).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"not-an-email\",\n  \"password\": \"short\",\n  \"extra\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "register"]
             }
           }
         },
@@ -64,7 +103,7 @@
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
             },
-            "description": "Always 202 {} \u2014 same answer for new, unverified and verified emails."
+            "description": "Always 202 {} — same answer for new, unverified and verified emails."
           }
         },
         {
@@ -106,6 +145,46 @@
       "name": "2 Verify & session",
       "description": "Needs `code` (verify_email) from Mailpit. Ends by requesting a password reset: copy that new code into `resetCode`, then run folder 3.",
       "item": [
+        {
+          "name": "Verify email — wrong code (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Uses 1 of the 5 attempts. If Mailpit's code happens to be 000000 this returns 200; just re-run from Register.",
+                  "pm.test('status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "const err = pm.response.json().error;",
+                  "pm.test('CODE_INVALID with attemptsLeft', () => { pm.expect(err.code).to.eql('CODE_INVALID'); pm.expect(err.details.attemptsLeft).to.eql(4); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/verify-email",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "verify-email"]
+            }
+          }
+        },
         {
           "name": "Verify email",
           "event": [
@@ -279,7 +358,7 @@
           }
         },
         {
-          "name": "Password reset \u2014 request",
+          "name": "Password reset — request",
           "event": [
             {
               "listen": "test",
@@ -317,7 +396,7 @@
       "description": "Needs `resetCode` (reset_password) from Mailpit. Deletes the account at the end so the collection can be run again.",
       "item": [
         {
-          "name": "Password reset \u2014 confirm",
+          "name": "Password reset — confirm",
           "event": [
             {
               "listen": "test",
@@ -461,6 +540,17 @@
           }
         }
       ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Cache-Control: no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+        ]
+      }
     }
   ]
 }
