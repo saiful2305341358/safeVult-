@@ -1,0 +1,9 @@
+{
+  // API tests also drive the browser-side crypto package (wire round trip, canary), whose types
+  // use Web Crypto's `CryptoKey`; the API's own sources stay without DOM types (TRD §2.7, D-15).
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"]
+  },
+  "include": ["."]
+}
