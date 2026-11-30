@@ -157,6 +157,8 @@ export const STORAGE_KEYS = {
     vaultCache: 'sv.vaultCache.v1',
     tabs: 'sv.tabs.v1',
     capture: 'sv.capture.v1',
+    /** Last lock reason (TRD §16 D-16). */
+    lock: 'sv.lock.v1',
   },
   /** Page `localStorage` key used only for the pre-paint theme cache. */
   pageTheme: 'sv.theme',

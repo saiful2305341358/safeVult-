@@ -5,12 +5,23 @@
  */
 import { browser } from 'wxt/browser';
 import { createMessageListener, createRouter, type Handlers } from './router.js';
+import { restrictSessionStorage } from './session-state.js';
+import { getSettings, updateSettings } from './settings-store.js';
 
 export interface BackgroundOptions {
   handlers?: Handlers;
 }
 
-export function startBackground({ handlers = {} }: BackgroundOptions = {}): void {
+/** Handlers owned by the core background modules (later steps add theirs). */
+export function coreHandlers(): Handlers {
+  return {
+    'settings.get': () => getSettings(),
+    'settings.update': (patch) => updateSettings(patch),
+  };
+}
+
+export function startBackground({ handlers = coreHandlers() }: BackgroundOptions = {}): void {
+  void restrictSessionStorage();
   const route = createRouter({
     handlers,
     runtimeId: browser.runtime.id,

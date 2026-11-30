@@ -325,6 +325,7 @@ No `web_accessible_resources`, no `externally_connectable`, no `scripting` permi
 | session | `sv.vaultCache.v1` | `{ items: VaultItemDTO[], index: {id, origin, username}[], fetchedAt }` | ciphertext + decrypted origin/username only |
 | session | `sv.tabs.v1` | `Record<tabId, { site, origin, hosts: string[], committedAt }>` | cookie tracker scratch |
 | session | `sv.capture.v1` | `Record<tabId, PendingCapture>` | ≤ 120 s; contains plaintext password in session memory only |
+| session | `sv.lock.v1` | `{ reason: 'idle'\|'manual'\|'signed_out' }` | last lock/sign-out reason, so `SessionState.lockReason` survives a service-worker restart; absent while signed in and locked ⇒ `browser_restart` |
 | page `localStorage` | `sv.theme` | `'light'\|'dark'` | pre-paint theme cache only |
 
 Never use `chrome.storage.sync`.
@@ -697,3 +698,4 @@ Coverage gates: crypto ≥ 90 % lines, API ≥ 80 %, extension background ≥ 70
 | D-13 | 2026-11-25 | Pre-paint theme bootstrap is an external `public/theme-boot.js`, not an inline script (UI §1.3 corrected) | MV3 extension-page CSP `script-src 'self'` blocks inline scripts |
 | D-14 | 2026-11-25 | `VALIDATION_ERROR.details` may include `formErrors` next to `fieldErrors`; rate limiting is switched off by an app option (`createApp({ rateLimit: { enabled } })`), not an env var | `.strict()` unknown-key errors have no field to attach to; keeps TRD §4.1 env table unchanged while tests can disable limits |
 | D-15 | 2026-11-30 | `apps/api/test/tsconfig.json` adds the `DOM` lib for API **tests** only; API `src` keeps `lib: ["ES2023"]` | API integration tests (wire round trip 2.10, canary 4.7) run the real `@securevault/crypto`, whose public types use Web Crypto `CryptoKey`; same split as D-12 |
+| D-16 | 2026-11-30 | New session-storage key `sv.lock.v1` (`{reason}`) in the §5.3 storage map | `lockReason` (AppFlow §2) must survive a service-worker restart: an idle/manual lock would otherwise be reported as `browser_restart`; session storage is cleared on browser restart, which is exactly when `browser_restart` is correct |
