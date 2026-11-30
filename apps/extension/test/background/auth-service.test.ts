@@ -30,7 +30,8 @@ async function call(type: string, payload?: unknown) {
 beforeEach(() => {
   fakeBrowser.reset();
   const spy = vi.spyOn(browser.runtime, 'sendMessage').mockResolvedValue(undefined);
-  broadcasts = () => spy.mock.calls.map((c) => (c[0] as unknown as { payload: SessionState }).payload);
+  broadcasts = () =>
+    spy.mock.calls.map((c) => (c[0] as unknown as { payload: SessionState }).payload);
   api = fakeApi({
     'POST /auth/register': () => ({ status: 202, body: {} }),
     'POST /auth/verify-email': () => ({ status: 200, body: tokenResponse(false) }),
