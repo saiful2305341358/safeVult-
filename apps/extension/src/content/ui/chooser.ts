@@ -103,9 +103,13 @@ export function createChooser(
     if (blurTimer !== null) clearTimeout(blurTimer);
     blurTimer = null;
   };
+  // Seen from the document, a click inside a CLOSED shadow root is retargeted to its host: the
+  // path never contains `element`, so the host is the boundary of "inside" (it holds only our UI).
+  const rootNode = container.getRootNode();
+  const boundary = rootNode instanceof ShadowRoot ? rootNode.host : element;
   const onOutside = (e: Event): void => {
     const path = e.composedPath();
-    if (!path.includes(element) && !path.includes(field)) handlers.onClose();
+    if (!path.includes(boundary) && !path.includes(field)) handlers.onClose();
   };
 
   field.addEventListener('keydown', onKeyDown, true);

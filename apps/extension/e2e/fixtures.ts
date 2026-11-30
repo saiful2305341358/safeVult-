@@ -122,3 +122,52 @@ export async function onboard(
   await page.waitForURL(/#\/$/);
   return { recoveryKey: recoveryKey.trim() };
 }
+
+/** Add a login through D13 (the dashboard form), as a user would. */
+export async function addLogin(
+  page: Page,
+  dashboardUrl: (route?: string) => string,
+  login: { url: string; username: string; password: string },
+): Promise<void> {
+  await page.goto(dashboardUrl('/passwords/new'));
+  await page.getByLabel('Website URL').fill(login.url);
+  await page.getByLabel('Username').fill(login.username);
+  await page.getByLabel('Password', { exact: true }).fill(login.password);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.waitForURL(/#\/passwords\/[0-9a-f-]{36}$/);
+}
+
+/** Lock from the dashboard sidebar. */
+export async function lockVault(page: Page, dashboardUrl: (route?: string) => string) {
+  await page.goto(dashboardUrl('/'));
+  await page.getByRole('button', { name: 'Lock now' }).click();
+  await page.waitForURL(/#\/unlock$/);
+}
+
+/** Log in on a fixture page and submit with Enter (the page then POSTs and navigates). */
+export async function submitLogin(
+  page: Page,
+  url: string,
+  creds: { username: string; password: string },
+): Promise<void> {
+  await page.goto(url);
+  await page.locator('#u').fill(creds.username);
+  await page.locator('#p').fill(creds.password);
+  await Promise.all([page.waitForURL(/\/session$/), page.locator('#p').press('Enter')]);
+}
+
+/** Reveal a saved login's password in D14 (by username) — used to check updates. */
+export async function dashboardPassword(
+  page: Page,
+  dashboardUrl: (route?: string) => string,
+  username: string,
+): Promise<string> {
+  await page.goto(dashboardUrl('/passwords'));
+  const table = page.getByRole('table', { name: 'Saved logins' });
+  await table.getByRole('row').filter({ hasText: username }).getByRole('link').click();
+  await page.waitForURL(/#\/passwords\/[0-9a-f-]{36}$/);
+  await page.getByRole('button', { name: 'Show' }).click();
+  const field = page.getByLabel('Password', { exact: true });
+  await expect(field).not.toHaveText('');
+  return ((await field.textContent()) ?? '').trim();
+}

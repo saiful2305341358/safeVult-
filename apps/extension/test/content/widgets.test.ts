@@ -171,6 +171,35 @@ describe('C2 chooser', () => {
   });
 });
 
+describe('C2 chooser inside a CLOSED shadow root (as shipped)', () => {
+  it('mousedown + click on a row picks it (outside-click detection sees only the host)', () => {
+    const host = document.createElement('securevault-ui');
+    document.body.append(host);
+    const root = host.attachShadow({ mode: 'closed' });
+    const container = document.createElement('div');
+    root.append(container);
+    const shadowWidgets = createWidgets(container);
+    const onPick = vi.fn();
+    const field = $('#u');
+    field.focus();
+    shadowWidgets.showChooser(field, ACCOUNTS, onPick);
+    const row = root.querySelectorAll<HTMLElement>('[role="option"]')[1];
+    if (row === undefined) throw new Error('no row');
+    row.dispatchEvent(
+      new MouseEvent('mousedown', { bubbles: true, cancelable: true, composed: true }),
+    );
+    expect(root.querySelector('[data-sv="chooser"]')).not.toBeNull();
+    row.click();
+    expect(onPick).toHaveBeenCalledWith(B);
+    // A real outside click still closes it.
+    shadowWidgets.showChooser(field, ACCOUNTS, onPick);
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true }));
+    expect(root.querySelector('[data-sv="chooser"]')).toBeNull();
+    shadowWidgets.destroy();
+    host.remove();
+  });
+});
+
 describe('orchestrated with the real widgets', () => {
   type Reply = (payload: unknown) => unknown;
   let replies: Partial<Record<MessageType, Reply>>;
