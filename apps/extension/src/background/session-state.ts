@@ -75,3 +75,18 @@ export async function publishSessionState(): Promise<SessionState> {
   await broadcastSessionState(state);
   return state;
 }
+
+/**
+ * Forget the account on this device: token, DEK, vault cache, pending captures (AppFlow §2:
+ * logout, any API 401, account deletion). Cookie history and settings are device data and stay.
+ */
+export async function clearAccountSession(): Promise<SessionState> {
+  await removeKeys('local', [STORAGE_KEYS.local.auth]);
+  await removeKeys('session', [
+    STORAGE_KEYS.session.vault,
+    STORAGE_KEYS.session.vaultCache,
+    STORAGE_KEYS.session.capture,
+  ]);
+  await setLockReason('signed_out');
+  return publishSessionState();
+}
