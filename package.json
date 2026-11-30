@@ -26,6 +26,7 @@
     "typecheck": "npm run typecheck --workspaces && tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:e2e": "npm -w @securevault/extension run e2e",
     "check": "npm run typecheck && npm run lint && npm test"
   },
   "devDependencies": {

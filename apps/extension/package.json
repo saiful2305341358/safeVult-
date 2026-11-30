@@ -10,7 +10,8 @@
     "prepare:types": "wxt prepare",
     "typecheck": "wxt prepare && tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
-    "cookie-db": "tsx scripts/build-cookie-db.ts"
+    "cookie-db": "tsx scripts/build-cookie-db.ts",
+    "e2e": "playwright test -c e2e/playwright.config.ts"
   },
   "dependencies": {
     "@securevault/crypto": "0.1.0",
@@ -23,6 +24,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
