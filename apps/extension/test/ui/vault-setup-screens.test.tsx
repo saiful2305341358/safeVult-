@@ -63,7 +63,7 @@ describe('D7 Create Master Password', () => {
     expect(screen.getByText(label)).toBeInTheDocument();
   });
 
-  it('success → "Creating your vault…" while pending → D8 with the key (router state only)', async () => {
+  it('success → "Creating your vault…" while pending → D8 with the key (in memory only)', async () => {
     let resolve: (v: unknown) => void = () => undefined;
     on('vault.setup', () => new Promise((r) => (resolve = r)));
     await renderDashboard('#/setup-vault', STATES.noVault);
@@ -74,12 +74,41 @@ describe('D7 Create Master Password', () => {
       'status',
     );
     expect(sent('vault.setup')).toEqual([{ masterPassword: 'correct horse battery staple' }]);
-    // The background unlocks and broadcasts before the response arrives.
+    // The background unlocks and broadcasts before the response arrives (the real-Chrome order).
     broadcast(STATES.unlocked);
+    await vi.waitFor(() => {
+      expect(hashPath()).toBe('/');
+    });
     resolve({ recoveryKey: KEY });
-    expect(await screen.findByLabelText('Recovery Key')).toHaveTextContent(KEY);
+    expect(await screen.findByLabelText('Recovery Key', { exact: true })).toHaveTextContent(KEY);
     expect(hashPath()).toBe('/recovery-key');
     expect(window.location.href).not.toContain(KEY.slice(0, 4));
+  });
+
+  it('response first, broadcast second → still D8 (order-independent)', async () => {
+    on('vault.setup', () => ({ recoveryKey: KEY }));
+    await renderDashboard('#/setup-vault', STATES.noVault);
+    await fillD7('correct horse battery staple');
+    await userEvent.click(screen.getByRole('button', { name: 'Create vault' }));
+    await vi.waitFor(() => {
+      expect(hashPath()).toBe('/recovery-key');
+    });
+    broadcast(STATES.unlocked);
+    expect(await screen.findByLabelText('Recovery Key', { exact: true })).toHaveTextContent(KEY);
+    expect(hashPath()).toBe('/recovery-key');
+  });
+
+  it('while the key is pending, other routes redirect back to D8', async () => {
+    on('vault.setup', () => ({ recoveryKey: KEY }));
+    await renderDashboard('#/setup-vault', STATES.noVault);
+    await fillD7('correct horse battery staple');
+    await userEvent.click(screen.getByRole('button', { name: 'Create vault' }));
+    broadcast(STATES.unlocked);
+    await screen.findByLabelText('Recovery Key', { exact: true });
+    window.location.hash = '#/passwords';
+    await vi.waitFor(() => {
+      expect(hashPath()).toBe('/recovery-key');
+    });
   });
 
   it('VAULT_EXISTS → state refreshed → D9', async () => {
@@ -102,7 +131,7 @@ describe('D8 Save Recovery Key', () => {
       await fillD7('correct horse battery staple');
       await userEvent.click(screen.getByRole('button', { name: 'Create vault' }));
       broadcast(STATES.unlocked);
-      await screen.findByLabelText('Recovery Key');
+      await screen.findByLabelText('Recovery Key', { exact: true });
     }
   }
 
@@ -111,7 +140,7 @@ describe('D8 Save Recovery Key', () => {
     await vi.waitFor(() => {
       expect(hashPath()).toBe('/');
     });
-    expect(screen.queryByLabelText('Recovery Key')).toBeNull();
+    expect(screen.queryByLabelText('Recovery Key', { exact: true })).toBeNull();
   });
 
   it('[Continue] disabled until the checkbox; then recovery.confirm → #/', async () => {

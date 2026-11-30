@@ -1,6 +1,6 @@
 import { Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { send } from '../../lib/messaging.js';
 import { Alert, Button, Checkbox, useToast } from '../../ui/components/index.js';
 import { COPIED_TOAST, copySecret } from '../clipboard.js';
@@ -29,18 +29,14 @@ export function recoveryKeyFile(key: string, email: string, date: Date): string 
   ].join('\n');
 }
 
-interface KeyState {
-  recoveryKey: string;
-  from: 'setup' | 'regenerate';
-}
-
 /** D8 Save Recovery Key — one-time display (AppFlow §5). */
 export function RecoveryKey() {
-  const location = useLocation();
   const navigate = useNavigate();
   const toast = useToast();
-  const { state } = useSession();
-  const { recoveryKey, from } = location.state as KeyState; // guard guarantees presence
+  const { state, recoveryKey: pending, clearRecoveryKey } = useSession();
+  // The guard only renders D8 while a key is pending.
+  const recoveryKey = pending?.key ?? '';
+  const from = pending?.from ?? 'setup';
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,6 +70,7 @@ export function RecoveryKey() {
     setError(null);
     try {
       await send('recovery.confirm');
+      clearRecoveryKey();
       void navigate(from === 'regenerate' ? '/recovery' : '/', { replace: true });
     } catch (err) {
       setError(messageFor(err));
@@ -90,10 +87,7 @@ export function RecoveryKey() {
       <div className="flex flex-col gap-4">
         {error !== null && <Alert variant="danger">{error}</Alert>}
         <div className="rounded-sm border border-border bg-surface-2 p-4">
-          <p
-            aria-label="Recovery Key"
-            className="font-mono text-mono-lg break-all text-text select-all"
-          >
+          <p aria-label="Recovery Key" className="font-mono text-mono-lg text-text select-all">
             {recoveryKey}
           </p>
         </div>

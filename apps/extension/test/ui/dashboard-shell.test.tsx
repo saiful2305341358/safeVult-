@@ -129,7 +129,9 @@ describe('resolveRedirect (AppFlow §3 table)', () => {
     expect(resolveRedirect(S.signedOut, '/settings', '')).toEqual({ to: '/welcome' });
   });
 
-  it('/recovery-key needs in-memory state', () => {
+  it('/recovery-key needs a pending key; a pending key pins the user to it', () => {
+    expect(resolveRedirect(S.unlocked, '/', '', true)).toEqual({ to: '/recovery-key' });
+    expect(resolveRedirect(S.unlocked, '/passwords', '', true)).toEqual({ to: '/recovery-key' });
     expect(resolveRedirect(S.unlocked, '/recovery-key', '', false)).toEqual({ to: '/' });
     expect(resolveRedirect(S.unlocked, '/recovery-key', '', true)).toBeNull();
     expect(resolveRedirect(S.noVault, '/recovery-key', '', true)).toBeNull();
@@ -156,8 +158,8 @@ describe('rendered shell', () => {
     ['#/', S.signedOut, '/welcome', /Passwords that fill themselves/],
     ['#/passwords', S.noVault, '/setup-vault', 'Create Master Password'],
     ['#/login', S.unlocked, '/', 'Dashboard'],
-    ['#/generator', S.locked, '/unlock?next=%2Fgenerator', 'Unlock'],
-    ['#/does-not-exist', S.locked, '/unlock', 'Unlock'],
+    ['#/generator', S.locked, '/unlock?next=%2Fgenerator', 'Unlock your vault'],
+    ['#/does-not-exist', S.locked, '/unlock', 'Unlock your vault'],
   ])('%s as %o → %s', async (hash, state, path, heading) => {
     await renderAt(hash, state);
     expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
@@ -168,7 +170,9 @@ describe('rendered shell', () => {
     await renderAt('#/passwords', S.unlocked);
     await screen.findByRole('heading', { name: 'All Passwords' });
     broadcast({ ...S.locked, lockReason: 'idle' });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Unlock' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Unlock your vault' }),
+    ).toBeInTheDocument();
     expect(hashPath()).toBe('/unlock?next=%2Fpasswords');
     expect(screen.getByRole('status', { name: '' })).toHaveTextContent(
       'Vault locked after inactivity',
@@ -178,7 +182,9 @@ describe('rendered shell', () => {
   it('Lock now → manual lock toast "Vault locked" and #/unlock', async () => {
     await renderAt('#/', S.unlocked);
     await userEvent.click(await screen.findByRole('button', { name: 'Lock now' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Unlock' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Unlock your vault' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Vault locked')).toBeInTheDocument();
     expect(sendMock).toHaveBeenCalledWith('vault.lock');
   });

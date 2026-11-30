@@ -1,6 +1,5 @@
 import { charCount, isAppError, LIMITS } from '@securevault/shared';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
 import { send } from '../../lib/messaging.js';
 import { Alert, Button, PasswordInput, StrengthMeter } from '../../ui/components/index.js';
 import { useSession } from '../session.js';
@@ -9,8 +8,7 @@ import { useSubmit } from './use-submit.js';
 
 /** D7 Create Master Password (AppFlow §5). */
 export function SetupVault() {
-  const navigate = useNavigate();
-  const { state, refresh } = useSession();
+  const { state, refresh, showRecoveryKey } = useSession();
   const [pw, setPw] = useState('');
   const [confirm, setConfirm] = useState('');
   const s = useSubmit();
@@ -33,9 +31,8 @@ export function SetupVault() {
         return false;
       },
     );
-    // Recovery key travels only in in-memory router state (AppFlow D7).
-    if (ok)
-      void navigate('/recovery-key', { replace: true, state: { recoveryKey, from: 'setup' } });
+    // The key stays in memory only; the guard shows D8 (AppFlow D7).
+    if (ok) showRecoveryKey({ key: recoveryKey, from: 'setup' });
   };
 
   return (

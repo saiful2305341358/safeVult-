@@ -22,8 +22,20 @@ export const LOCK_TOAST = {
 } as const;
 export const SESSION_ENDED_TOAST = 'Your session ended. Please log in again.';
 
+export interface PendingRecoveryKey {
+  key: string;
+  from: 'setup' | 'regenerate';
+}
+
 interface SessionApi {
   state: SessionState | null;
+  /**
+   * One-time Recovery Key awaiting D8 confirmation. In memory only (never URL or storage); while
+   * set, the guard keeps the user on `#/recovery-key` (AppFlow D7–D8, D17).
+   */
+  recoveryKey: PendingRecoveryKey | null;
+  showRecoveryKey: (k: PendingRecoveryKey) => void;
+  clearRecoveryKey: () => void;
   /** Adopt a state returned by an action (login, unlock…) without waiting for the broadcast. */
   setState: (s: SessionState) => void;
   refresh: () => Promise<void>;
@@ -35,6 +47,7 @@ const SessionContext = createContext<SessionApi | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setRaw] = useState<SessionState | null>(null);
+  const [recoveryKey, setRecoveryKey] = useState<PendingRecoveryKey | null>(null);
   const toast = useToast();
   const prev = useRef<SessionState | null>(null);
   const signOutExpected = useRef(false);
@@ -50,6 +63,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         else if (next.lockReason === 'manual')
           toast.show({ kind: 'info', message: LOCK_TOAST.manual });
       }
+      if (next.auth === 'signed_out' || next.vault === 'locked') setRecoveryKey(null);
       if (before.auth === 'signed_in' && next.auth === 'signed_out') {
         if (!signOutExpected.current) toast.show({ kind: 'error', message: SESSION_ENDED_TOAST });
         signOutExpected.current = false;
@@ -71,13 +85,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const api = useMemo<SessionApi>(
     () => ({
       state,
+      recoveryKey,
+      showRecoveryKey: setRecoveryKey,
+      clearRecoveryKey: () => {
+        setRecoveryKey(null);
+      },
       setState: adopt,
       refresh,
       expectSignOut: () => {
         signOutExpected.current = true;
       },
     }),
-    [state, adopt, refresh],
+    [state, recoveryKey, adopt, refresh],
   );
   return <SessionContext.Provider value={api}>{children}</SessionContext.Provider>;
 }

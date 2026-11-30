@@ -6,7 +6,7 @@ import { useSession } from './session.js';
 
 /** Runs on load and on every `session.changed` (AppFlow §3). */
 export function Guard({ children }: { children: ReactNode }) {
-  const { state } = useSession();
+  const { state, recoveryKey } = useSession();
   const location = useLocation();
   if (state === null) {
     return (
@@ -20,11 +20,7 @@ export function Guard({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  const hasKey =
-    typeof location.state === 'object' &&
-    location.state !== null &&
-    typeof (location.state as { recoveryKey?: unknown }).recoveryKey === 'string';
-  const redirect = resolveRedirect(state, location.pathname, location.search, hasKey);
+  const redirect = resolveRedirect(state, location.pathname, location.search, recoveryKey !== null);
   if (redirect !== null) return <Navigate to={redirect.to} replace />;
   return <>{children}</>;
 }

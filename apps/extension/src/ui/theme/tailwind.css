@@ -41,6 +41,20 @@
   }
 }
 
+/* D9 wrong-password shake (UI §4); replaced by the red border alone under reduced motion. */
+@keyframes sv-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+
 /* UI §4: reduced motion → no movement; only short opacity fades remain. */
 @media (prefers-reduced-motion: reduce) {
   *,

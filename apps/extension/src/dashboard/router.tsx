@@ -6,6 +6,8 @@ import { Guard } from './guard.js';
 import { AppLayout } from './layouts/AppLayout.js';
 import { AuthLayout } from './layouts/AuthLayout.js';
 import { Placeholder } from './screens/Placeholder.js';
+import { RecoverVault } from './screens/RecoverVault.js';
+import { Unlock } from './screens/Unlock.js';
 import { RecoveryKey } from './screens/RecoveryKey.js';
 import { SetupVault } from './screens/SetupVault.js';
 import { ResetPassword } from './screens/ResetPassword.js';
@@ -37,8 +39,8 @@ export function createDashboardRouter() {
         { path: '/reset-password', element: <ResetPassword /> },
         { path: '/setup-vault', element: <SetupVault /> },
         { path: '/recovery-key', element: <RecoveryKey /> },
-        { path: '/unlock', element: <Placeholder title="Unlock" /> },
-        { path: '/recover-vault', element: <Placeholder title="Recover vault" /> },
+        { path: '/unlock', element: <Unlock /> },
+        { path: '/recover-vault', element: <RecoverVault /> },
       ],
     },
     {

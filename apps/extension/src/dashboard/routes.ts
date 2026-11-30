@@ -29,7 +29,7 @@ export const ROUTE_ACCESS: readonly { pattern: RegExp; allow: readonly VaultView
   { pattern: /^\/forgot-password$/, allow: ['signed_out'] },
   { pattern: /^\/reset-password$/, allow: ['signed_out'] },
   { pattern: /^\/setup-vault$/, allow: ['no_vault'] },
-  // D8: reachable only with in-memory router state right after D7 (no_vault → unlocked) or D17.
+  // D8: reachable only while a one-time key is pending (after D7: no_vault → unlocked, or D17).
   { pattern: /^\/recovery-key$/, allow: ['no_vault', 'unlocked'] },
   { pattern: /^\/unlock$/, allow: ['locked'] },
   { pattern: /^\/recover-vault$/, allow: ['locked'] },
@@ -63,7 +63,8 @@ export interface Redirect {
 
 /**
  * Where to go instead of `path`, or null if `path` may render.
- * - Allowed route → stay (but /recovery-key needs its in-memory state).
+ * - A pending Recovery Key → /recovery-key; /recovery-key without one → state home.
+ * - Allowed route → stay.
  * - Locked/signed-out user on an unlocked-only route → state home; locked keeps `?next=`.
  * - Unlocked user on /unlock with `?next=` → that route.
  * - Unknown route → state home.
@@ -72,13 +73,21 @@ export function resolveRedirect(
   state: SessionState,
   path: string,
   search: string,
-  hasRecoveryKeyState = false,
+  pendingRecoveryKey = false,
 ): Redirect | null {
   const view = viewOf(state);
+  // A pending one-time key pins the user to D8 until it is confirmed.
+  if (
+    pendingRecoveryKey &&
+    (view === 'unlocked' || view === 'no_vault') &&
+    path !== '/recovery-key'
+  ) {
+    return { to: '/recovery-key' };
+  }
   const params = new URLSearchParams(search);
   const route = ROUTE_ACCESS.find((r) => r.pattern.test(path));
 
-  if (path === '/recovery-key' && !hasRecoveryKeyState) return { to: STATE_HOME[view] };
+  if (path === '/recovery-key' && !pendingRecoveryKey) return { to: STATE_HOME[view] };
 
   if (route?.allow.includes(view) === true) return null;
 

@@ -53,9 +53,12 @@ export const inputClass = (invalid: boolean, extra?: string): string =>
   cn(
     'h-10 w-full rounded-sm border bg-bg px-3 text-body text-text',
     'transition-colors duration-120 ease-standard',
-    'hover:border-text-subtle focus:border-primary',
+
     'disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-text-subtle',
     'read-only:bg-surface-2',
-    invalid ? 'border-danger text-danger hover:border-danger' : 'border-border-strong',
+    // Invalid stays red even while focused (UI §6.2 error state); valid fields turn primary on focus.
+    invalid
+      ? 'border-danger text-danger hover:border-danger focus:border-danger'
+      : 'border-border-strong hover:border-text-subtle focus:border-primary',
     extra,
   );
