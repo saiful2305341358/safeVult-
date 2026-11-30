@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "4775944b-ff33-484d-a153-fa76a9d6c9ad",
     "name": "SecureVault API",
-    "description": "SecureVault REST API (TRD §8.2). Select the **SecureVault (local)** environment, start the stack (`npm run db:up`, `npm run dev:api`), then run the folders in order, copying email codes from Mailpit (http://localhost:8025) between them.",
+    "description": "SecureVault REST API (TRD §8.2). Run folders in order with the 'SecureVault (local)' environment. Codes are read from Mailpit (http://localhost:8025) into the env vars `code`, `resetCode`, `recoveryCode`. Vault folders use collection variables `sample*`: random bytes with the exact lengths the API validates (IV 12 B, salts 16 B, wrapped DEK 48 B). They are shape-valid ciphertext fixtures only — the server never decrypts anything, so it cannot tell them from real ciphertext.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -392,7 +392,7 @@
       ]
     },
     {
-      "name": "3 Reset & delete",
+      "name": "3 Reset password",
       "description": "Needs `resetCode` (reset_password) from Mailpit. Deletes the account at the end so the collection can be run again.",
       "item": [
         {
@@ -495,7 +495,991 @@
               "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{newPassword}}\"\n}"
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "4 Vault keys",
+      "item": [
+        {
+          "name": "Get vault keys — none yet (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));",
+                  "pm.test('VAULT_NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('VAULT_NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vault/keys",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "keys"]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
         },
+        {
+          "name": "Create vault keys",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "const k = pm.response.json();",
+                  "pm.test('VaultKeysDTO without recovery fields', () => { pm.expect(k).to.have.all.keys('kdf', 'kdfSalt', 'wrappedDek', 'keyVersion', 'recoveryCreatedAt'); });",
+                  "pm.environment.set('keyVersion', k.keyVersion);",
+                  "pm.test('keyVersion 1', () => pm.expect(k.keyVersion).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vault/keys",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "keys"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kdf\": { \"algorithm\": \"argon2id\", \"memoryKiB\": 65536, \"iterations\": 3, \"parallelism\": 1 },\n  \"kdfSalt\": \"{{sampleSalt}}\",\n  \"wrappedDek\": { \"iv\": \"{{sampleIv}}\", \"ct\": \"{{sampleWrappedCt}}\" },\n  \"recoverySalt\": \"{{sampleRecoverySalt}}\",\n  \"recoveryWrappedDek\": { \"iv\": \"{{sampleIv2}}\", \"ct\": \"{{sampleWrappedCt2}}\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create vault keys again (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+                  "pm.test('VAULT_EXISTS', () => pm.expect(pm.response.json().error.code).to.eql('VAULT_EXISTS'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vault/keys",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "keys"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kdf\": { \"algorithm\": \"argon2id\", \"memoryKiB\": 65536, \"iterations\": 3, \"parallelism\": 1 },\n  \"kdfSalt\": \"{{sampleSalt}}\",\n  \"wrappedDek\": { \"iv\": \"{{sampleIv}}\", \"ct\": \"{{sampleWrappedCt}}\" },\n  \"recoverySalt\": \"{{sampleRecoverySalt}}\",\n  \"recoveryWrappedDek\": { \"iv\": \"{{sampleIv2}}\", \"ct\": \"{{sampleWrappedCt2}}\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get vault keys",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const k = pm.response.json();",
+                  "pm.test('VaultKeysDTO without recovery fields', () => { pm.expect(k).to.have.all.keys('kdf', 'kdfSalt', 'wrappedDek', 'keyVersion', 'recoveryCreatedAt'); });",
+                  "pm.environment.set('keyVersion', k.keyVersion);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vault/keys",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "keys"]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Change master wrapper",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const k = pm.response.json();",
+                  "pm.test('VaultKeysDTO without recovery fields', () => { pm.expect(k).to.have.all.keys('kdf', 'kdfSalt', 'wrappedDek', 'keyVersion', 'recoveryCreatedAt'); });",
+                  "pm.environment.set('keyVersion', k.keyVersion);",
+                  "pm.test('kdf now pbkdf2', () => pm.expect(k.kdf.algorithm).to.eql('pbkdf2-sha256'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vault/keys/master",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "keys", "master"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kdf\": { \"algorithm\": \"pbkdf2-sha256\", \"iterations\": 600000 },\n  \"kdfSalt\": \"{{sampleSalt2}}\",\n  \"wrappedDek\": { \"iv\": \"{{sampleIv2}}\", \"ct\": \"{{sampleWrappedCt2}}\" },\n  \"keyVersion\": {{keyVersion}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Change master wrapper — stale keyVersion (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+                  "pm.test('VERSION_CONFLICT', () => pm.expect(pm.response.json().error.code).to.eql('VERSION_CONFLICT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vault/keys/master",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "keys", "master"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kdf\": { \"algorithm\": \"pbkdf2-sha256\", \"iterations\": 600000 },\n  \"kdfSalt\": \"{{sampleSalt2}}\",\n  \"wrappedDek\": { \"iv\": \"{{sampleIv2}}\", \"ct\": \"{{sampleWrappedCt2}}\" },\n  \"keyVersion\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Replace recovery wrapper",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const k = pm.response.json();",
+                  "pm.test('VaultKeysDTO without recovery fields', () => { pm.expect(k).to.have.all.keys('kdf', 'kdfSalt', 'wrappedDek', 'keyVersion', 'recoveryCreatedAt'); });",
+                  "pm.environment.set('keyVersion', k.keyVersion);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vault/keys/recovery",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "keys", "recovery"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recoverySalt\": \"{{sampleSalt}}\",\n  \"recoveryWrappedDek\": { \"iv\": \"{{sampleIv}}\", \"ct\": \"{{sampleWrappedCt}}\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get me — hasVault true",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('hasVault', () => pm.expect(pm.response.json().hasVault).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["me"]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 Vault recovery",
+      "item": [
+        {
+          "name": "Recovery — request code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 202', () => pm.expect(pm.response.code).to.be.oneOf([202]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vault/recovery/request",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "recovery", "request"]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Recovery — wrong code (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "pm.test('CODE_INVALID', () => pm.expect(pm.response.json().error.code).to.eql('CODE_INVALID'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vault/recovery/verify",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "recovery", "verify"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Recovery — verify code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const r = pm.response.json();",
+                  "pm.test('grant + recovery wrapper', () => { pm.expect(r.grant).to.match(/^[A-Za-z0-9_-]{43}$/); pm.expect(r.recoverySalt).to.eql(pm.collectionVariables.get('sampleSalt')); });",
+                  "pm.environment.set('grant', r.grant);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vault/recovery/verify",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "recovery", "verify"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{recoveryCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Recovery — complete",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const k = pm.response.json();",
+                  "pm.test('VaultKeysDTO without recovery fields', () => { pm.expect(k).to.have.all.keys('kdf', 'kdfSalt', 'wrappedDek', 'keyVersion', 'recoveryCreatedAt'); });",
+                  "pm.environment.set('keyVersion', k.keyVersion);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vault/recovery/complete",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "recovery", "complete"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant\": \"{{grant}}\",\n  \"kdf\": { \"algorithm\": \"argon2id\", \"memoryKiB\": 65536, \"iterations\": 3, \"parallelism\": 1 },\n  \"kdfSalt\": \"{{sampleSalt}}\",\n  \"wrappedDek\": { \"iv\": \"{{sampleIv}}\", \"ct\": \"{{sampleWrappedCt}}\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Recovery — reuse grant (410)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 410', () => pm.expect(pm.response.code).to.be.oneOf([410]));",
+                  "pm.test('RECOVERY_GRANT_EXPIRED', () => pm.expect(pm.response.json().error.code).to.eql('RECOVERY_GRANT_EXPIRED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vault/recovery/complete",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "recovery", "complete"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grant\": \"{{grant}}\",\n  \"kdf\": { \"algorithm\": \"argon2id\", \"memoryKiB\": 65536, \"iterations\": 3, \"parallelism\": 1 },\n  \"kdfSalt\": \"{{sampleSalt}}\",\n  \"wrappedDek\": { \"iv\": \"{{sampleIv}}\", \"ct\": \"{{sampleWrappedCt}}\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6 Vault items",
+      "item": [
+        {
+          "name": "List items — empty",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('empty', () => pm.expect(pm.response.json().items).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vault/items",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "items"]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create item",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.environment.set('itemId', pm.variables.replaceIn('{{$guid}}'));"]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "const it = pm.response.json();",
+                  "pm.test('VaultItemDTO v1', () => { pm.expect(it.id).to.eql(pm.environment.get('itemId')); pm.expect(it.version).to.eql(1); pm.expect(it.password.ct).to.eql(pm.collectionVariables.get('samplePasswordCt')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vault/items",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "items"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{itemId}}\",\n  \"url\": { \"iv\": \"{{sampleIv}}\", \"ct\": \"{{sampleUrlCt}}\" },\n  \"username\": { \"iv\": \"{{sampleIv}}\", \"ct\": \"{{sampleUsernameCt}}\" },\n  \"password\": { \"iv\": \"{{sampleIv}}\", \"ct\": \"{{samplePasswordCt}}\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create item — duplicate id (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+                  "pm.test('CONFLICT', () => pm.expect(pm.response.json().error.code).to.eql('CONFLICT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vault/items",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "items"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{itemId}}\",\n  \"url\": { \"iv\": \"{{sampleIv}}\", \"ct\": \"{{sampleUrlCt}}\" },\n  \"username\": { \"iv\": \"{{sampleIv}}\", \"ct\": \"{{sampleUsernameCt}}\" },\n  \"password\": { \"iv\": \"{{sampleIv}}\", \"ct\": \"{{samplePasswordCt}}\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create item — 11-byte IV (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));",
+                  "pm.test('VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vault/items",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "items"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{$guid}}\",\n  \"url\": { \"iv\": \"{{sampleBadIv}}\", \"ct\": \"{{sampleUrlCt}}\" },\n  \"username\": { \"iv\": \"{{sampleIv}}\", \"ct\": \"{{sampleUsernameCt}}\" },\n  \"password\": { \"iv\": \"{{sampleIv}}\", \"ct\": \"{{samplePasswordCt}}\" }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List items",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('one item', () => pm.expect(pm.response.json().items).to.have.length(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vault/items",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "items"]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('version 2', () => pm.expect(pm.response.json().version).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vault/items/{{itemId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "items", "{{itemId}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": { \"iv\": \"{{sampleIv2}}\", \"ct\": \"{{sampleUrlCt}}\" },\n  \"username\": { \"iv\": \"{{sampleIv2}}\", \"ct\": \"{{sampleUsernameCt}}\" },\n  \"password\": { \"iv\": \"{{sampleIv2}}\", \"ct\": \"{{samplePasswordCt}}\" },\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update item — stale version (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));",
+                  "pm.test('VERSION_CONFLICT', () => pm.expect(pm.response.json().error.code).to.eql('VERSION_CONFLICT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vault/items/{{itemId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "items", "{{itemId}}"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": { \"iv\": \"{{sampleIv}}\", \"ct\": \"{{sampleUrlCt}}\" },\n  \"username\": { \"iv\": \"{{sampleIv}}\", \"ct\": \"{{sampleUsernameCt}}\" },\n  \"password\": { \"iv\": \"{{sampleIv}}\", \"ct\": \"{{samplePasswordCt}}\" },\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vault/items/{{itemId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "items", "{{itemId}}"]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete item again (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));",
+                  "pm.test('ITEM_NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('ITEM_NOT_FOUND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vault/items/{{itemId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["vault", "items", "{{itemId}}"]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7 Delete account",
+      "item": [
         {
           "name": "Delete account",
           "event": [
@@ -551,6 +1535,63 @@
           "pm.test('Cache-Control: no-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
         ]
       }
+    }
+  ],
+  "variable": [
+    {
+      "key": "sampleSalt",
+      "value": "kRHSMH4vz1q+nF74zp74EA==",
+      "type": "string"
+    },
+    {
+      "key": "sampleSalt2",
+      "value": "V3qNf2ENjvt1uUBPxYOg9Q==",
+      "type": "string"
+    },
+    {
+      "key": "sampleRecoverySalt",
+      "value": "SB/S9vDk5fAh6zFjDf1BWw==",
+      "type": "string"
+    },
+    {
+      "key": "sampleIv",
+      "value": "t+8Vf4UjsEslexWw",
+      "type": "string"
+    },
+    {
+      "key": "sampleIv2",
+      "value": "5hfJqM4uT1nxs13Z",
+      "type": "string"
+    },
+    {
+      "key": "sampleWrappedCt",
+      "value": "LOo5l57NkraAt6hDPWg6DnzZXo/7U5o6RpM4L6CPZp47a9GFourtifG0XNrFnRuc",
+      "type": "string"
+    },
+    {
+      "key": "sampleWrappedCt2",
+      "value": "RbaqdIm5kdqD8Yx+c3CMstQvBK4tQvUylruWCO2IrWWKshjK/k8c6I25AhnqvWgy",
+      "type": "string"
+    },
+    {
+      "key": "sampleUrlCt",
+      "value": "4fV1fyKJpxUpfZIiq2c+vVZoy1CB6X6XJPHbZXIbn1MNSzw4DCf79pvaPFtWxEN92QwRxN/RtYN6by/dOpA/kg==",
+      "type": "string"
+    },
+    {
+      "key": "sampleUsernameCt",
+      "value": "+F7x6u/Lndv1lzhJgAkYUyajbpJztHICSq65rVKXeYg=",
+      "type": "string"
+    },
+    {
+      "key": "samplePasswordCt",
+      "value": "LKQmntQdQUuCBdkB9HgiXD41F6j0xAZpsot4Vtx6DBQrHO2AwfwSVA==",
+      "type": "string"
+    },
+    {
+      "key": "sampleBadIv",
+      "value": "tqV+aE/8dvZxkeA=",
+      "type": "string"
     }
   ]
 }
