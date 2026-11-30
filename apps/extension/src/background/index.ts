@@ -13,6 +13,7 @@ import { createVisitRecorder } from './cookie-tracker/visit-recorder.js';
 import { createMessageListener, createRouter, type Handlers } from './router.js';
 import { createRecoveryService, type RecoveryService } from './recovery-service.js';
 import { restrictSessionStorage } from './session-state.js';
+import { uiHandlers } from './ui-service.js';
 import { createVaultService, type VaultService } from './vault-service.js';
 import { getSettings, updateSettings } from './settings-store.js';
 import {
@@ -42,6 +43,7 @@ export function coreHandlers(services: Services = createServices()): Handlers {
   return {
     ...authHandlers(api),
     ...cookieHandlers(),
+    ...uiHandlers(),
     'settings.get': () => getSettings(),
     'settings.update': (patch) => updateSettings(patch),
     'vault.setup': ({ masterPassword }) => vault.setup(masterPassword),

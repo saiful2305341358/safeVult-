@@ -28,11 +28,15 @@ async function readTabs(): Promise<Record<string, TabEntry>> {
   return parsed.success ? parsed.data : {};
 }
 
-/** Tab scratch writes share the history queue: one ordered stream of storage writes. */
-function updateTabs(fn: (tabs: Record<string, TabEntry>) => void): Promise<void> {
+/**
+ * Tab scratch writes share the history queue: one ordered stream of storage writes. Callers
+ * enqueue synchronously, in event order; anything they need to read (e.g. the pause flag) is read
+ * inside `fn`, so a slow read can't let a later event's write overtake this one.
+ */
+function updateTabs(fn: (tabs: Record<string, TabEntry>) => void | Promise<void>): Promise<void> {
   return enqueue(async () => {
     const tabs = await readTabs();
-    fn(tabs);
+    await fn(tabs);
     await browser.storage.session.set({ [STORAGE_KEYS.session.tabs]: tabs });
   });
 }
@@ -95,29 +99,29 @@ export function createVisitRecorder(now: () => number = Date.now): VisitRecorder
   }
 
   return {
-    async onCommitted(d) {
-      if (d.frameId !== 0 || !isHttp(d.url)) return;
-      if ((await getSettings()).trackingPaused) {
-        await updateTabs((tabs) => {
-          Reflect.deleteProperty(tabs, String(d.tabId));
-        });
-        return;
-      }
+    onCommitted(d) {
+      if (d.frameId !== 0 || !isHttp(d.url)) return Promise.resolve();
       const u = new URL(d.url);
-      await updateTabs((tabs) => {
+      const at = now();
+      // Enqueue synchronously (event order); the pause flag is read inside the queued write.
+      return updateTabs(async (tabs) => {
+        if ((await getSettings()).trackingPaused) {
+          Reflect.deleteProperty(tabs, String(d.tabId));
+          return;
+        }
         tabs[String(d.tabId)] = {
           site: siteOf(u.hostname),
           origin: u.origin,
           hosts: [],
-          committedAt: now(),
+          committedAt: at,
         };
       });
     },
 
-    async onRequestCompleted(d) {
-      if (d.tabId < 0 || !isHttp(d.url)) return;
+    onRequestCompleted(d) {
+      if (d.tabId < 0 || !isHttp(d.url)) return Promise.resolve();
       const host = new URL(d.url).hostname.toLowerCase();
-      await updateTabs((tabs) => {
+      return updateTabs((tabs) => {
         const t = tabs[String(d.tabId)];
         if (
           t === undefined ||

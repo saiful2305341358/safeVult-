@@ -12,6 +12,7 @@ import {
   upsertVisit,
 } from '../../src/background/cookie-tracker/history-store.js';
 import { startBackground } from '../../src/background/index.js';
+import { createVisitRecorder } from '../../src/background/cookie-tracker/visit-recorder.js';
 import { updateSettings } from '../../src/background/settings-store.js';
 import { cookieJar, cookieOptions, getAllCalls, webRequest } from '../fake-extras.js';
 
@@ -127,6 +128,17 @@ describe('recording', () => {
     expect(hasValueKey(await fakeBrowser.storage.local.get(null))).toBe(false);
     expect(JSON.stringify(await fakeBrowser.storage.local.get(null))).not.toContain(VALUE);
     expect(JSON.stringify(await fakeBrowser.storage.session.get(null))).not.toContain(VALUE);
+  });
+
+  it('a request that completes while the commit is still being handled is not lost (event order kept)', async () => {
+    // Chrome invokes listeners synchronously in event order; a fast subresource can complete while
+    // the commit handler is still reading settings. Calls must be queued in call order.
+    const rec = createVisitRecorder();
+    const c = rec.onCommitted({ tabId: 7, url: 'http://localhost:5174/', frameId: 0 } as never);
+    const r = rec.onRequestCompleted({ tabId: 7, url: 'http://127.0.0.1:5175/pixel.png' });
+    await Promise.all([c, r]);
+    await settle();
+    expect((await tabs())?.['7']).toMatchObject({ site: 'localhost', hosts: ['127.0.0.1'] });
   });
 
   it('asks for partitioned cookies under https://{site}; survives when unsupported', async () => {
