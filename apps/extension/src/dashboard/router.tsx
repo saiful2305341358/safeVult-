@@ -6,6 +6,10 @@ import { Guard } from './guard.js';
 import { AppLayout } from './layouts/AppLayout.js';
 import { AuthLayout } from './layouts/AuthLayout.js';
 import { Placeholder } from './screens/Placeholder.js';
+import { Generator } from './screens/Generator.js';
+import { EditPassword } from './screens/EditPassword.js';
+import { PasswordDetail } from './screens/PasswordDetail.js';
+import { AddPassword } from './screens/AddPassword.js';
 import { AllPasswords } from './screens/AllPasswords.js';
 import { Home } from './screens/Home.js';
 import { RecoverVault } from './screens/RecoverVault.js';
@@ -50,10 +54,10 @@ export function createDashboardRouter() {
       children: [
         { path: '/', element: <Home /> },
         { path: '/passwords', element: <AllPasswords /> },
-        { path: '/passwords/new', element: <Placeholder title="Add password" /> },
-        { path: '/passwords/:id', element: <Placeholder title="Password detail" /> },
-        { path: '/passwords/:id/edit', element: <Placeholder title="Edit password" /> },
-        { path: '/generator', element: <Placeholder title="Password generator" /> },
+        { path: '/passwords/new', element: <AddPassword /> },
+        { path: '/passwords/:id', element: <PasswordDetail /> },
+        { path: '/passwords/:id/edit', element: <EditPassword /> },
+        { path: '/generator', element: <Generator /> },
         { path: '/recovery', element: <Placeholder title="Recovery" /> },
         { path: '/settings', element: <Placeholder title="Settings" /> },
       ],

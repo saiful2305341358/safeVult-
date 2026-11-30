@@ -18,7 +18,8 @@ let listener: ((s: SessionState) => void) | null = null;
 const sendMock = vi.fn((type: string): Promise<unknown> => {
   if (type === 'session.getState') return Promise.resolve(current);
   if (type === 'vault.list') return Promise.resolve({ items: [] });
-  if (type === 'recovery.status') return Promise.resolve({ createdAt: '2026-11-01T00:00:00.000Z', confirmed: true });
+  if (type === 'recovery.status')
+    return Promise.resolve({ createdAt: '2026-11-01T00:00:00.000Z', confirmed: true });
   if (type === 'settings.get')
     return Promise.resolve({ theme: 'system', idleTimeoutMinutes: 30, trackingPaused: false });
   if (type === 'vault.lock') {

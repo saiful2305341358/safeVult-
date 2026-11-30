@@ -6,7 +6,6 @@
 import {
   AppError,
   ITEM_FIELDS,
-  LIMITS,
   STORAGE_KEYS,
   vaultItemDtoSchema,
   vaultItemsResponseSchema,
@@ -16,14 +15,13 @@ import {
 } from '@securevault/shared';
 import { decryptField, encryptField, itemAad, randomUUID } from '@securevault/crypto';
 import { z } from 'zod';
+import { normalizeUrl } from '../lib/url.js';
 import type { ApiClient } from './api-client.js';
 import { readKey, removeKeys, writeKey } from './storage.js';
 import { fromWire, toWire, type UnlockedVault, type VaultSessionService } from './vault-session.js';
 
 export const DUPLICATE_ITEM_MESSAGE = 'You already saved this username for this site.';
 export const ITEM_NOT_FOUND_MESSAGE = 'This login no longer exists.';
-export const INVALID_URL_MESSAGE =
-  'Enter a web address starting with https:// (or http://localhost).';
 
 const indexEntrySchema = z
   .object({ id: z.uuid(), origin: z.string(), username: z.string() })
@@ -40,35 +38,7 @@ const cacheSchema = z
   .strict();
 type Cache = z.infer<typeof cacheSchema>;
 
-const LOCAL_HTTP_HOSTS = new Set(['localhost', '127.0.0.1']);
-
-/**
- * Normalize what the user typed (AppFlow D13): bare domains get `https://`; only `https:` or
- * `http://localhost|127.0.0.1` are accepted. Returns the URL, its origin and host.
- */
-export function normalizeUrl(input: string): { url: string; origin: string; host: string } {
-  const trimmed = input.trim();
-  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  let u: URL;
-  try {
-    u = new URL(withScheme);
-  } catch {
-    throw invalidUrl();
-  }
-  const ok =
-    u.hostname !== '' &&
-    (u.protocol === 'https:' || (u.protocol === 'http:' && LOCAL_HTTP_HOSTS.has(u.hostname))) &&
-    u.username === '' &&
-    u.password === '';
-  if (!ok || u.href.length > LIMITS.urlMaxChars) throw invalidUrl();
-  return { url: u.href, origin: u.origin, host: u.host };
-}
-
-function invalidUrl(): AppError {
-  return new AppError('VALIDATION_ERROR', 'Some fields are invalid.', {
-    fieldErrors: { url: [INVALID_URL_MESSAGE] },
-  });
-}
+export { INVALID_URL_MESSAGE, normalizeUrl } from '../lib/url.js';
 
 export interface VaultService {
   list(): Promise<VaultItemSummary[]>;
