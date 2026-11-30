@@ -239,7 +239,7 @@ Calendar (proposal milestones M2–M5, 12 weeks, solo): Phase 0 → week 3 · Ph
   *Done when:* tests: exact-origin only (`https://a.com` ≠ `https://www.a.com` ≠ `http://a.com` ≠ `https://a.com:8443`); `locked` state; `fill` re-checks origin and frameId; rate limit 10/min/tab.
 
 - [ ] **3.24** Filler + content orchestration — *Depends:* 3.22, 3.23 · *Refs:* TRD §10.4, AppFlow §6 C1
-  *Done when:* tests (jsdom): React-controlled input receives value (native setter + events); pre-typed fields not overwritten; single match fills on load and after delayed render; HTTP non-localhost page does nothing; highlight removed after 2 s.
+  *Done when:* tests (jsdom): React-controlled input receives value (native setter + events); pre-typed fields not overwritten; single match shows the fill chip on load and after delayed render and fills only after the chip is clicked (D-20); HTTP non-localhost page does nothing; highlight removed after 2 s.
 
 - [ ] **3.25** Chooser + locked hint — *Depends:* 3.24, 3.8 · *Refs:* AppFlow C2–C3, UI §8
   `createShadowRootUi` (closed), `content.css`.
@@ -262,13 +262,13 @@ Calendar (proposal milestones M2–M5, 12 weeks, solo): Phase 0 → week 3 · Ph
   *Done when:* a smoke spec opens the popup page and the dashboard page.
 
 - [ ] **4.2** E2E onboarding — *Depends:* 4.1 · register → verify (code from Mailpit) → create vault → Recovery Key confirmed → home.
-- [ ] **4.3** E2E save & autofill — *Depends:* 4.2 · banner save → reload → auto-filled; second account → chooser; changed password → update banner.
+- [ ] **4.3** E2E save & autofill — *Depends:* 4.2 · banner save → reload → fill chip → click → filled (nothing filled before the click, D-20); second account → chooser; changed password → update banner.
 - [ ] **4.4** E2E security negatives — *Depends:* 4.3 · no fill in cross-origin iframe; no fill on different port; no fill into hidden honeypot; no fill on signup form; locked hint when locked; content script cannot read `storage.session` (assert API throws).
 - [ ] **4.5** E2E lock & recovery — *Depends:* 4.3 · idle lock (test hook sets 1-min timeout + fake clock alarm trigger); new browser context → locked; unlock; forgot MP → recover with Recovery Key → items intact; regenerate key → old key rejected.
 - [ ] **4.6** E2E cookie tracker — *Depends:* 4.1 · seed cookie `IDE` for domain `127.0.0.1` with `context.addCookies` (Chrome won't accept a third-party `SameSite=None` cookie over plain HTTP); fixture page on `localhost:5174` sets 1st-party cookies (`session_id`, `_ga`) and loads an image from `127.0.0.1:5175`; popup shows 3 cookies, correct party + categories; History lists the site; pause stops recording; clear empties; `chrome://extensions` → restricted message.
 - [ ] **4.7** Plaintext canary — *Depends:* 4.3 · *Refs:* Schema §7 · `pg_dump` + API logs contain no canary values in UTF-8/Base64/hex.
 - [ ] **4.8** API edge cases — *Depends:* 2.9 · rate-limit 429s; 64 KB body limit (413 mapped to `VALIDATION_ERROR`); unknown keys; malformed Base64; wrong IV length; concurrent updates (one wins, one `VERSION_CONFLICT`); 5,000-item cap.
-- [ ] **4.9** Performance — *Depends:* 4.3, 4.6 · bench script: unlock with 200 items ≤ 2 s; autofill ≤ 500 ms p95 over 20 runs; popup ≤ 300 ms p95. Record numbers in Progress log.
+- [ ] **4.9** Performance — *Depends:* 4.3, 4.6 · bench script: unlock with 200 items ≤ 2 s; autofill (form visible → chip; chip click → filled) ≤ 500 ms p95 over 20 runs; popup ≤ 300 ms p95. Record numbers in Progress log.
 - [ ] **4.10** Accessibility pass — *Depends:* 3.21, 3.16 · run `web-design-guidelines` on all UI files and `/impeccable audit` on every screen; UI §9 checklist on every screen (keyboard-only walkthrough, focus visible, labels, contrast spot-check in both themes); fix issues found.
 - [ ] **4.11** Security review — *Depends:* 4.4, 4.7 · walk TRD §12 rules 1–16, record evidence (file:line or test name) per rule in Progress log; `npm audit --omit=dev` no high/critical.
 - [ ] **4.12** Coverage & docs — *Depends:* 4.11 · coverage gates (crypto ≥ 90 %, API ≥ 80 %, background ≥ 70 %); `README.md` (prereqs, setup, run, load unpacked, demo script for evaluators incl. showing ciphertext in D14 and `psql`); Postman export final.

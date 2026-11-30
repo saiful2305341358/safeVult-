@@ -1,6 +1,6 @@
 # CLAUDE.md — SecureVault
 
-SecureVault is a Chrome MV3 extension: a zero-knowledge password manager (save prompt + automatic exact-origin autofill, AES-256-GCM client-side encryption) plus a password-free cookie privacy tracker. Backend: Node 24 + Express 5 + PostgreSQL 18 storing only ciphertext. Solo-developer, 12-week capstone (one person builds everything).
+SecureVault is a Chrome MV3 extension: a zero-knowledge password manager (save prompt + user-initiated exact-origin autofill (D-20), AES-256-GCM client-side encryption) plus a password-free cookie privacy tracker. Backend: Node 24 + Express 5 + PostgreSQL 18 storing only ciphertext. Solo-developer, 12-week capstone (one person builds everything).
 
 ## Before ANY task — read the spec (mandatory)
 

@@ -548,7 +548,7 @@ Any password matching `/^(.)\1+$/` or in a 20-entry banned list (`password`, `12
 
 ### 10.3 Matching (background)
 - Request origin = sender origin. Index entry origin = `new URL(decryptedUrl).origin`. **Equality only.**
-- `single` → content immediately calls `autofill.fill`; `multiple` → chooser; `locked` → hint; `none` → nothing.
+- `single` / `multiple` → content shows the fill chip (and the chooser on field focus); `autofill.fill` is sent **only after the user clicks the chip or picks an account** (user-initiated, D-20); `locked` → hint; `none` → nothing.
 - `autofill.fill` re-checks: vault unlocked, item exists, `item.origin === senderOrigin`, `sender.frameId === 0`; otherwise `ORIGIN_MISMATCH` (silent).
 
 ### 10.4 Filling
@@ -704,3 +704,4 @@ Coverage gates: crypto ≥ 90 % lines, API ≥ 80 %, extension background ≥ 70
 | D-17 | 2026-11-30 | Token implementation: light tokens in a Tailwind `@theme` block with the default palette removed (`--color-*: initial`), dark overrides under `[data-theme="dark"]`; category tokens named `--color-cat-*`; shadows via `--elevation-*` indirection; extra tokens `--color-on-*`, `--color-danger-button` (all values from UI §1.2/DESIGN.md) | `@theme inline` with spec-named vars emits a self-referencing `--color-x: var(--color-x)`; Tailwind inlines literal shadows so dark overrides wouldn't apply; only token classes can exist |
 | D-18 | 2026-11-30 | Two PAGE messages added to §7: `recovery.status` (Recovery Key `createdAt` from `GET /vault/keys` + confirmed flag) and `recovery.confirm` (sets `sv.recoveryConfirmed.v1[userId]`) | D8/D11/D17 need the confirmation flag and creation date, keyed by `userId`, which only the background knows; letting pages read `sv.auth.v1` would expose the token to UI code |
 | D-19 | 2026-11-30 | Plan 3.17 heuristic example changed from `PHPSESSID` to `session_id` (algorithm §11.4 unchanged) | `PHPSESSID` is an exact entry in the pinned OCD CSV (Functional, PHP.net) — as are `ASP.NET_SessionId` and `XSRF-TOKEN`, and `JSESSIONID` matches a wildcard — so §11.4 steps 1–2 classify them before the heuristic; tests assert that |
+| D-20 | 2026-11-30 | Autofill is **user-initiated**: an exact-origin match shows a "Fill with SecureVault" chip (and the chooser on field focus); nothing fills on page load. PRD F9/US-13/§6 latency, AppFlow C1, §10.3, UI §8, plan 3.24/4.3/4.9 updated | User decision D-A (2026-11-30): the submitted proposal (FR-05, §3.1) says autofill happens only when initiated by the user and evaluators grade against it; all other autofill safeguards (exact origin, top frame, visible fields, no signup forms) unchanged |

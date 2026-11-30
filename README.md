@@ -2,7 +2,7 @@
 
 A browser-based **zero-knowledge password manager** and **cookie privacy tracker**, built as a Chrome Manifest V3 extension with a Node.js API. 12-week solo capstone project.
 
-- **Password manager.** It offers to save a login after you sign in and fills it automatically when you come back to the same site. URLs, usernames and passwords are encrypted on your device (AES-256-GCM, with a key derived from your Master Password) before upload. The server stores **only ciphertext**.
+- **Password manager.** It offers to save a login after you sign in and fills it with one click ("Fill with SecureVault") when you come back to the same site. URLs, usernames and passwords are encrypted on your device (AES-256-GCM, with a key derived from your Master Password) before upload. The server stores **only ciphertext**.
 - **Safe autofill.** It fills only on an exact origin match, in the top-level frame, into visible fields, and only over HTTPS (or localhost). It never fills signup forms.
 - **Cookie tracker.** No account needed. It records the sites you visit and explains each site's cookies (who set them, how long they last, what they are for) in plain language. It **never reads cookie values**, and your visit history never leaves the device.
 

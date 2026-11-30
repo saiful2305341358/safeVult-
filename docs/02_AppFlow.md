@@ -232,16 +232,18 @@ Not a route: D17 → D8 with `from:"regenerate"` state.
 
 All widgets live in a closed Shadow DOM root attached to `<securevault-ui>` at the end of `<body>`, using their own CSS (`03_UI_Spec.md` §8). They never contain passwords in the DOM except the moment of filling the page's own inputs.
 
-### C1 Automatic fill (no UI)
+### C1 Fill chip (user-initiated, D-20)
+Autofill is **user-initiated** (proposal FR-05): nothing is filled on page load.
 ```
 page load / DOM mutation (debounced 300 ms)
   └─ detectLoginForm() finds visible password field (+ username field)
       └─ send autofill.query           (background uses sender.tab.url + sender.frameId)
           ├─ {state:"locked"}   → C3 locked hint (once per page)
           ├─ {state:"none"}     → nothing
-          ├─ {state:"single", accounts:[a]} → autofill.fill({itemId:a.id}) → fill fields
-          └─ {state:"multiple", accounts}   → attach C2 chooser to username/password focus
+          ├─ {state:"single", accounts:[a]} → C1 chip in the field; chip click (or choosing it in C2) → autofill.fill({itemId:a.id}) → fill fields
+          └─ {state:"multiple", accounts}   → C1 chip in the field; chip click or field focus → C2 chooser
 ```
+Chip: pill inside the username (or password) field's right edge — key icon + "Fill with SecureVault"; × hides it for this page. Focusing the field also opens C2 (keyboard path) for single and multiple matches.
 Fill rules: only if target fields are empty (user hasn't typed); set value via native setter, dispatch `input` + `change` (bubbling); mark filled fields with a subtle 2 px teal outline for 2 s.
 
 ### C2 Account chooser

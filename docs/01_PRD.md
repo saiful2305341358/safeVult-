@@ -12,7 +12,7 @@
 ### 1.1 Credentials
 People reuse passwords because remembering a unique strong password for every site is unrealistic. Browser password managers (Google Password Manager, Firefox Password Manager) fix the *convenience* problem by saving passwords and filling them automatically, but users cannot see how their data is stored, and any password manager whose server can decrypt credentials turns one breach into a breach of every account. Extensions that autofill without strict origin checks can also leak credentials to lookalike domains, hidden fields, or embedded frames.
 
-**We need:** a password manager that is *as effortless as Chrome's* (save prompt after login, automatic fill on return) while the server stores **only ciphertext** that users can inspect for themselves.
+**We need:** a password manager that is *as effortless as Chrome's* (save prompt after login, one-click fill on return) while the server stores **only ciphertext** that users can inspect for themselves.
 
 ### 1.2 Cookies
 Every page visit sets first-party cookies and often third-party analytics/advertising cookies. Chrome only exposes these through developer tools or buried settings. Users cannot answer: *"Which cookies did this site put in my browser, who set them, how long do they last, and what are they for?"*
@@ -56,7 +56,7 @@ Every page visit sets first-party cookies and often third-party analytics/advert
 | F6 | Vault | Encrypted record view (Base64 ciphertext + IV exactly as stored) | FR-11 |
 | F7 | Vault | Password generator (length, character classes) | FR-04 |
 | F8 | Autofill | Chrome-style Save / Update prompt after form submission | FR-04 |
-| F9 | Autofill | Automatic exact-origin autofill; account chooser when several accounts match; locked hint | FR-05 |
+| F9 | Autofill | User-initiated exact-origin autofill ("Fill with SecureVault" chip, account chooser; nothing fills without a click — D-20); locked hint | FR-05 |
 | F10 | Recovery | Forgot Master Password → email code + Recovery Key → new Master Password; regenerate Recovery Key | FR-06 |
 | F11 | Cookies | Automatic visit + third-party-domain recording; cookie metadata read per site | FR-07 |
 | F12 | Cookies | Popup "This site" view: counts, first/third-party grouping, flags, expiry, purpose + provider labels | FR-08 |
@@ -97,8 +97,8 @@ Format: **ID — As a … I want … so that …** → *Acceptance criteria (AC)
   *AC:* banner appears within 1 s on the same tab (even after the page navigates); **Save** stores it encrypted; **Not now** dismisses; banner auto-hides after 30 s; nothing is stored without a click.
 - **US-12** — As a user who changed a site's password, I want SecureVault to offer to update the saved one.
   *AC:* if origin + username match an existing item with a different password, banner says "Update saved password?".
-- **US-13** — As a user, when I open a login page I have a saved account for, I want my username and password filled automatically.
-  *AC:* single match → filled with no clicks within 500 ms of the form appearing; only on exact origin match, top-level frame, visible + enabled fields, HTTPS or `http://localhost`; fields I already typed in are never overwritten.
+- **US-13** — As a user, when I open a login page I have a saved account for, I want to fill my username and password with one click.
+  *AC:* single match → a "Fill with SecureVault" chip appears in the field within 500 ms of the form appearing and one click fills it; nothing is filled before I act (proposal FR-05, D-20); only on exact origin match, top-level frame, visible + enabled fields, HTTPS or `http://localhost`; fields I already typed in are never overwritten.
 - **US-14** — As a user with several accounts on one site, I want to choose which one to fill.
   *AC:* focusing the username/password field shows a chooser listing usernames only; the selected password is decrypted only after choosing.
 - **US-15** — As a user whose vault is locked, I want a hint on login pages so that I know how to get autofill back.
@@ -135,7 +135,7 @@ Format: **ID — As a … I want … so that …** → *Acceptance criteria (AC)
 | Metric | Target | How measured |
 |---|---|---|
 | Autofill success on curated login pages | ≥ 95 % of the 20 pages in `apps/extension/e2e/fixtures` + 10 real sites manual list | Playwright E2E + manual checklist (Phase 4) |
-| Autofill latency (form visible → fields filled) | ≤ 500 ms p95 (unlocked) | `performance.now()` instrumentation in dev build |
+| Autofill latency (form visible → fill chip shown; chip click → fields filled) | ≤ 500 ms p95 each (unlocked) | `performance.now()` instrumentation in dev build |
 | Popup first render with cookie data | ≤ 300 ms p95 | dev instrumentation |
 | Unlock (KDF + DEK unwrap + index build, 200 items) | ≤ 2 s on a mid-range laptop | benchmark script |
 | Plaintext leakage | 0 occurrences of test usernames/passwords/URLs in DB dumps and API logs | automated "plaintext canary" test (Phase 4) |
