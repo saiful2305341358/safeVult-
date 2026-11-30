@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Shared code runs in the browser extension and in Node: no Node globals here.
+    "types": []
+  },
+  "include": ["src"]
+}

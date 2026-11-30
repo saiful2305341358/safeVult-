@@ -1,0 +1,14 @@
+# Generated / vendored
+package-lock.json
+skills-lock.json
+.claude/
+.playwright-mcp/
+**/.output/
+**/.wxt/
+**/coverage/
+**/dist/
+**/playwright-report/
+**/test-results/
+
+# Markdown specs are hand-formatted (tables, wrapping); Prettier formats code only
+**/*.md

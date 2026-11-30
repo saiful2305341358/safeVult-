@@ -1,0 +1,48 @@
+# SecureVault — Cursor rules
+
+Project: Chrome MV3 extension — zero-knowledge password manager (save prompt + automatic exact-origin autofill, AES-256-GCM client-side encryption) and a password-free cookie privacy tracker. Backend: Node 24 + Express 5 + PostgreSQL 18 storing only ciphertext.
+
+## Mandatory: read the spec before every task
+Read, in order, before writing or changing code:
+1. docs/01_PRD.md (user stories, Out of Scope)
+2. docs/02_AppFlow.md (screens, routes, state machine, copy)
+3. docs/03_UI_Spec.md (tokens, components, states)
+4. docs/04_TRD.md (locked stack + exact versions, structure, contracts, crypto, security §12)
+5. docs/05_Schema.md (SQL, RLS, auth flows)
+6. docs/06_Plan.md (ordered checklist)
+7. DESIGN.md for any UI task (mirrors docs/03_UI_Spec.md; 03 wins on conflict)
+These docs are the source of truth. If a request conflicts with them, say so and ask.
+
+## Workflow
+- Do the first unchecked step in docs/06_Plan.md whose dependencies are done (or the step the user names). One step per task.
+- Re-read the step's Refs. Implement only that step, with tests.
+- Verify with: npm run typecheck && npm run lint && npm test, plus the step's "Done when".
+- After every completed step, update docs/06_Plan.md: tick [x], append "— done YYYY-MM-DD", add a Progress log row. Blocked → [!] + reason, then stop.
+- Any spec change → update the doc + add a row to docs/04_TRD.md §16 Decision Log.
+
+## Non-negotiable rules
+- Only the background service worker holds the DEK/auth token and calls the API; UI and content scripts use typed runtime messages.
+- Never transmit/store/log plaintext credentials, Master Password, DEK, KEK, or Recovery Key outside the extension.
+- DEK only in chrome.storage.session (TRUSTED_CONTEXTS) + non-extractable CryptoKeys.
+- Autofill: origin from sender only; exact origin; top frame; visible fields; HTTPS or localhost; never on signup forms.
+- Cookie values are never stored, shown, logged, or sent. Visit history never leaves the device.
+- Vault DB access only via withUserTx() (RLS). Parameterized SQL. zod .strict() validation on every API body and message.
+- Crypto parameters/AAD/formats are fixed by TRD §9.
+
+## Conventions
+- TypeScript strict, ESM, named exports, kebab-case files, PascalCase components, no any, no floating promises.
+- Only dependencies + exact versions from TRD §2; never add/upgrade/swap without asking.
+- UI uses design tokens (no raw hex); copy text verbatim from 02_AppFlow.md.
+- Throw AppError with codes from @securevault/shared.
+- Mark security code with: // SECURITY: TRD §12.<n>
+- Never build PRD §7 non-goals. Commit only when asked.
+
+## Frontend design rules (UI work)
+- Read DESIGN.md before any UI change; use only its tokens via Tailwind theme classes (no raw hex). Token changes update DESIGN.md + docs/03_UI_Spec.md + tokens.css together.
+- Product UI ("Operate" mode): design variance LOW, motion LOW (120–300 ms, reduced-motion safe), density MEDIUM-HIGH. No gradient text, emoji/emoji tiles, glassmorphism, hero sections, or stock images; lucide icons only.
+- Before finishing a UI step: run the impeccable audit + polish passes and the web-design-guidelines review (Claude Code skills) if available; otherwise apply their rules manually.
+- Hit targets >= 24x24 px; never disable zoom; every async action shows a loading state (spinner, aria-busy, disabled).
+- Visual QA: build the extension, open chrome-extension://<id>/popup.html and dashboard.html#/<route>, screenshot light + dark at 380x560 / 1280x800 / 900x800, fix overflow/overlap before finishing.
+
+## Commands
+npm install · npm run db:up · npm run db:migrate · npm run dev:api · npm run dev:ext · npm run build:ext · npm run check · npm run test:e2e

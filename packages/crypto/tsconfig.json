@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Runs in the browser extension and in Node 24: Web APIs only, no Node globals.
+    "types": []
+  },
+  "include": ["src"]
+}

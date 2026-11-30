@@ -1,0 +1,29 @@
+{
+  "name": "@securevault/extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SecureVault Chrome MV3 extension: popup, dashboard, content scripts, background service worker.",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "prepare:types": "wxt prepare",
+    "typecheck": "wxt prepare && tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@securevault/shared": "0.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.2",
+    "@types/react-dom": "19.3.0",
+    "@wxt-dev/module-react": "1.2.2",
+    "jsdom": "31.0.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.3.8",
+    "wxt": "0.21.5"
+  }
+}

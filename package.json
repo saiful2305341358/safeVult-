@@ -1,0 +1,42 @@
+{
+  "name": "securevault",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SecureVault — browser-based password manager and cookie privacy tracker (capstone).",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24.22.3 <25"
+  },
+  "scripts": {
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:migrate": "npm -w @securevault/api run migrate -- up",
+    "db:reset": "docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -c \"DROP DATABASE IF EXISTS securevault WITH (FORCE)\" -c \"CREATE DATABASE securevault OWNER securevault_owner\" && npm run db:migrate",
+    "dev:api": "npm -w @securevault/api run dev",
+    "dev:ext": "npm -w @securevault/extension run dev",
+    "build:ext": "npm -w @securevault/extension run build",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "typecheck": "npm run typecheck --workspaces && tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "check": "npm run typecheck && npm run lint && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "concurrently": "10.0.7",
+    "eslint": "10.15.0",
+    "prettier": "3.10.1",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}
