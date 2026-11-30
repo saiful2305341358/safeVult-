@@ -19,7 +19,7 @@ import {
   type MessageType,
 } from '../src/index.js';
 
-/** Copied by hand from TRD §7 (request/response types; `session.changed` is a broadcast). */
+/** Copied by hand from TRD §7 (request/response types; `session.changed` is a broadcast; D-18 adds 2). */
 const TRD_MESSAGE_TYPES = [
   'session.getState',
   'auth.register',
@@ -43,6 +43,8 @@ const TRD_MESSAGE_TYPES = [
   'recovery.start',
   'recovery.complete',
   'recovery.regenerate',
+  'recovery.status',
+  'recovery.confirm',
   'settings.get',
   'settings.update',
   'cookies.getForActiveTab',
@@ -144,7 +146,7 @@ const VALID_PAYLOADS: Record<string, unknown> = {
 describe('MessageType matches TRD §7', () => {
   it('exactly the TRD names, no more, no fewer', () => {
     expect([...MESSAGE_TYPES].sort()).toEqual([...TRD_MESSAGE_TYPES].sort());
-    expect(MESSAGE_TYPES).toHaveLength(35);
+    expect(MESSAGE_TYPES).toHaveLength(37);
   });
 
   it('every type has a payload and a data schema', () => {

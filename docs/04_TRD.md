@@ -392,6 +392,8 @@ type Response<T> = { ok: true; data: T } | { ok: false; error: { code: ErrorCode
 | `recovery.start` | PAGE | — | `{}` |
 | `recovery.complete` | PAGE | `{code, recoveryKey, newMasterPassword}` | `SessionState` |
 | `recovery.regenerate` | PAGE | — | `{recoveryKey}` |
+| `recovery.status` | PAGE | — | `{createdAt: string, confirmed: boolean}` (D-18) |
+| `recovery.confirm` | PAGE | — | `{}` — sets `sv.recoveryConfirmed.v1[userId] = true` (D-18) |
 | `settings.get` | PAGE | — | `Settings` |
 | `settings.update` | PAGE | `Partial<Settings>` | `Settings` |
 | `cookies.getForActiveTab` | PAGE | — | `CookieReport \| {restricted: true, reason}` |
@@ -700,3 +702,4 @@ Coverage gates: crypto ≥ 90 % lines, API ≥ 80 %, extension background ≥ 70
 | D-15 | 2026-11-30 | `apps/api/test/tsconfig.json` adds the `DOM` lib for API **tests** only; API `src` keeps `lib: ["ES2023"]` | API integration tests (wire round trip 2.10, canary 4.7) run the real `@securevault/crypto`, whose public types use Web Crypto `CryptoKey`; same split as D-12 |
 | D-16 | 2026-11-30 | New session-storage key `sv.lock.v1` (`{reason}`) in the §5.3 storage map | `lockReason` (AppFlow §2) must survive a service-worker restart: an idle/manual lock would otherwise be reported as `browser_restart`; session storage is cleared on browser restart, which is exactly when `browser_restart` is correct |
 | D-17 | 2026-11-30 | Token implementation: light tokens in a Tailwind `@theme` block with the default palette removed (`--color-*: initial`), dark overrides under `[data-theme="dark"]`; category tokens named `--color-cat-*`; shadows via `--elevation-*` indirection; extra tokens `--color-on-*`, `--color-danger-button` (all values from UI §1.2/DESIGN.md) | `@theme inline` with spec-named vars emits a self-referencing `--color-x: var(--color-x)`; Tailwind inlines literal shadows so dark overrides wouldn't apply; only token classes can exist |
+| D-18 | 2026-11-30 | Two PAGE messages added to §7: `recovery.status` (Recovery Key `createdAt` from `GET /vault/keys` + confirmed flag) and `recovery.confirm` (sets `sv.recoveryConfirmed.v1[userId]`) | D8/D11/D17 need the confirmation flag and creation date, keyed by `userId`, which only the background knows; letting pages read `sv.auth.v1` would expose the token to UI code |

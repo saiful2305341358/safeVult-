@@ -53,6 +53,11 @@ export function coreHandlers(services: Services = createServices()): Handlers {
     },
     'recovery.complete': (input) => recovery.complete(input),
     'recovery.regenerate': () => recovery.regenerate(),
+    'recovery.status': () => recovery.status(),
+    'recovery.confirm': async () => {
+      await recovery.confirm();
+      return {};
+    },
     'vault.list': async () => ({ items: await items.list() }),
     'vault.getItem': ({ id, reveal }) => items.getItem(id, reveal),
     'vault.getEncrypted': ({ id }) => items.getEncrypted(id),

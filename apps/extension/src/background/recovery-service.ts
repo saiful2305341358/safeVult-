@@ -46,14 +46,22 @@ export interface RecoveryService {
     currentMasterPassword: string;
     newMasterPassword: string;
   }): Promise<void>;
+  status(): Promise<{ createdAt: string; confirmed: boolean }>;
+  confirm(): Promise<void>;
 }
 
-/** D17 shows "not confirmed" until the user ticks the D8 checkbox for the new key. */
-async function markRecoveryUnconfirmed(userId: string): Promise<void> {
+async function readConfirmations(): Promise<Record<string, unknown>> {
   const key = STORAGE_KEYS.local.recoveryConfirmed;
   const raw: unknown = (await browser.storage.local.get(key))[key];
-  const current = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-  await browser.storage.local.set({ [key]: { ...current, [userId]: false } });
+  return typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+}
+
+/** `sv.recoveryConfirmed.v1[userId]` — D8 checkbox state (TRD §5.3). */
+async function setRecoveryConfirmed(userId: string, confirmed: boolean): Promise<void> {
+  const current = await readConfirmations();
+  await browser.storage.local.set({
+    [STORAGE_KEYS.local.recoveryConfirmed]: { ...current, [userId]: confirmed },
+  });
 }
 
 export function createRecoveryService(
@@ -123,12 +131,25 @@ export function createRecoveryService(
             },
             schema: vaultKeysDtoSchema,
           });
-          await markRecoveryUnconfirmed(userId);
+          // D17 shows "not confirmed" until the user ticks the D8 checkbox for the new key.
+          await setRecoveryConfirmed(userId, false);
           return { recoveryKey: recovery.display };
         } finally {
           recovery.secret.fill(0);
         }
       });
+    },
+
+    async status() {
+      const auth = await session.requireAuth();
+      const keys = await api.request('GET', '/vault/keys', { schema: vaultKeysDtoSchema });
+      const confirmed = (await readConfirmations())[auth.userId] === true;
+      return { createdAt: keys.recoveryCreatedAt, confirmed };
+    },
+
+    async confirm() {
+      const auth = await session.requireAuth();
+      await setRecoveryConfirmed(auth.userId, true);
     },
 
     async changeMasterPassword({ currentMasterPassword, newMasterPassword }) {

@@ -158,6 +158,30 @@ describe('recovery.regenerate', () => {
   });
 });
 
+describe('recovery.status / recovery.confirm (D-18)', () => {
+  it('not confirmed after setup; confirm sets it for this user only; regenerate resets it', async () => {
+    await fakeBrowser.storage.local.set({
+      [STORAGE_KEYS.local.recoveryConfirmed]: { other: true },
+    });
+    const before = await recovery.status();
+    expect(before).toEqual({ createdAt: server.keys?.recoveryCreatedAt, confirmed: false });
+    await recovery.confirm();
+    expect((await recovery.status()).confirmed).toBe(true);
+    expect(
+      (await fakeBrowser.storage.local.get(STORAGE_KEYS.local.recoveryConfirmed))[
+        STORAGE_KEYS.local.recoveryConfirmed
+      ],
+    ).toEqual({ other: true, [USER]: true });
+    await recovery.regenerate();
+    expect((await recovery.status()).confirmed).toBe(false);
+  });
+
+  it('works while locked (D17/D11 read it after unlock; status only needs the token)', async () => {
+    await session.lock('manual');
+    expect((await recovery.status()).confirmed).toBe(false);
+  });
+});
+
 describe('vault.changeMasterPassword', () => {
   it('requires the correct current Master Password', async () => {
     const before = JSON.stringify(server.keys);

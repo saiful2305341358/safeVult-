@@ -220,6 +220,11 @@ export const MESSAGE_SCHEMAS = {
     payload: none,
     data: z.object({ recoveryKey: z.string() }).strict(),
   },
+  'recovery.status': {
+    payload: none,
+    data: z.object({ createdAt: isoDateTime, confirmed: z.boolean() }).strict(),
+  },
+  'recovery.confirm': { payload: none, data: empty },
   'settings.get': { payload: none, data: settingsSchema },
   'settings.update': { payload: settingsPatchSchema, data: settingsSchema },
   'cookies.getForActiveTab': {
