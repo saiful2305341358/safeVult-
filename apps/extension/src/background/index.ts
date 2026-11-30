@@ -7,6 +7,8 @@ import { ALARMS } from '@securevault/shared';
 import { browser } from 'wxt/browser';
 import { apiBaseUrlFromEnv, createApiClient, type ApiClient } from './api-client.js';
 import { authHandlers } from './auth-service.js';
+import { pruneHistory } from './cookie-tracker/history-store.js';
+import { createVisitRecorder } from './cookie-tracker/visit-recorder.js';
 import { createMessageListener, createRouter, type Handlers } from './router.js';
 import { createRecoveryService, type RecoveryService } from './recovery-service.js';
 import { restrictSessionStorage } from './session-state.js';
@@ -88,9 +90,26 @@ export function startBackground(options: BackgroundOptions = {}): Services {
   browser.runtime.onMessage.addListener(createMessageListener(route));
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === ALARMS.idleCheck) void services.vault.checkIdle();
+    if (alarm.name === ALARMS.historyPrune) void pruneHistory();
   });
+  // Cookie tracker (TRD §11.2): observation only, nothing is blocked or modified.
+  const recorder = createVisitRecorder();
+  browser.webNavigation.onCommitted.addListener((d) => void recorder.onCommitted(d));
+  browser.webNavigation.onCompleted.addListener((d) => {
+    recorder.onNavigationCompleted(d);
+  });
+  browser.webRequest.onCompleted.addListener(
+    (d) => {
+      void recorder.onRequestCompleted(d);
+    },
+    { urls: ['<all_urls>'] },
+  );
+  browser.tabs.onRemoved.addListener((tabId) => void recorder.onTabRemoved(tabId));
   // Then async startup work.
   void restrictSessionStorage();
   void ensureVaultAlarms();
+  // History prune: every 24 h and once at startup (TRD §5.4).
+  void browser.alarms.create(ALARMS.historyPrune, { periodInMinutes: 24 * 60 });
+  void pruneHistory();
   return services;
 }
