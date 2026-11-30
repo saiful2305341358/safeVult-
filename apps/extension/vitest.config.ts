@@ -11,5 +11,6 @@ export default defineProject({
     include: ['test/**/*.test.{ts,tsx}'],
     // Builds the extension once so test/manifest.test.ts can read .output/chrome-mv3.
     globalSetup: ['test/global-setup.ts'],
+    setupFiles: ['test/setup.ts'],
   },
 });

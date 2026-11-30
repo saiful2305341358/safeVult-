@@ -1,0 +1,157 @@
+/*
+ * SecureVault design tokens — values copied from docs/03_UI_Spec.md §1–§4 (DESIGN.md mirrors them).
+ * Light values are Tailwind theme variables (`@theme`), so utilities such as `bg-surface` read
+ * `var(--color-surface)`; the dark theme overrides the same variables under [data-theme='dark'].
+ * Tailwind's default palette is removed (`--color-*: initial`): only these tokens exist.
+ * Sizes are in rem so the popup's 14 px root shrinks them proportionally (UI §2).
+ */
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  /* §1.1 light */
+  --color-bg: #ffffff;
+  --color-surface: #f8fafc;
+  --color-surface-2: #f1f5f9;
+  --color-surface-raised: #ffffff;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-text: #0f172a;
+  --color-text-muted: #475569;
+  --color-text-subtle: #64748b;
+  --color-primary: #1e3a8a;
+  --color-primary-hover: #1e40af;
+  --color-primary-soft: #dbeafe;
+  --color-on-primary: #ffffff;
+  --color-link: #1d4ed8;
+  --color-accent: #0f766e;
+  --color-accent-soft: #ccfbf1;
+  --color-on-accent: #ffffff;
+  --color-success: #15803d;
+  --color-success-soft: #dcfce7;
+  --color-warning: #b45309;
+  --color-warning-soft: #fef3c7;
+  --color-danger: #b91c1c;
+  --color-danger-hover: #991b1b;
+  --color-danger-soft: #fee2e2;
+  /* Danger button background: same as danger in light; #DC2626 in dark (UI §1.2). */
+  --color-danger-button: #b91c1c;
+  --color-on-danger: #ffffff;
+  --color-info: #0369a1;
+  --color-info-soft: #e0f2fe;
+  --color-focus-ring: #0f766e;
+  --color-overlay: rgba(15, 23, 42, 0.45);
+
+  /* §1.1 cookie categories (Tailwind namespace `--color-cat-*`, TRD §16 D-17) */
+  --color-cat-essential-fg: #0f766e;
+  --color-cat-essential-bg: #ccfbf1;
+  --color-cat-functional-fg: #1d4ed8;
+  --color-cat-functional-bg: #dbeafe;
+  --color-cat-analytics-fg: #6d28d9;
+  --color-cat-analytics-bg: #ede9fe;
+  --color-cat-advertising-fg: #c2410c;
+  --color-cat-advertising-bg: #ffedd5;
+  --color-cat-unknown-fg: #475569;
+  --color-cat-unknown-bg: #f1f5f9;
+
+  /* §2 typography */
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    'Noto Sans', sans-serif;
+  --font-mono:
+    ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --text-display: 1.875rem;
+  --text-display--line-height: 2.25rem;
+  --text-display--font-weight: 700;
+  --text-h1: 1.5rem;
+  --text-h1--line-height: 2rem;
+  --text-h1--font-weight: 650;
+  --text-h2: 1.25rem;
+  --text-h2--line-height: 1.75rem;
+  --text-h2--font-weight: 600;
+  --text-h3: 1rem;
+  --text-h3--line-height: 1.5rem;
+  --text-h3--font-weight: 600;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.125rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--font-weight: 500;
+  --text-mono: 0.8125rem;
+  --text-mono--line-height: 1.25rem;
+  --text-mono-lg: 1.25rem;
+  --text-mono-lg--line-height: 1.75rem;
+  --text-mono-lg--letter-spacing: 0.04em;
+  --text-mono-lg--font-weight: 500;
+
+  /* §4 radius, elevation, motion */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-full: 9999px;
+  /* Tailwind inlines literal shadow values; indirection keeps the dark override effective. */
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* §4 elevation (light) */
+:root {
+  --elevation-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --elevation-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --elevation-lg: 0 12px 32px rgba(15, 23, 42, 0.12);
+}
+
+/* §1.2 dark theme */
+[data-theme='dark'] {
+  --color-bg: #0b1120;
+  --color-surface: #111827;
+  --color-surface-2: #1e293b;
+  --color-surface-raised: #1e293b;
+  --color-border: #1f2937;
+  --color-border-strong: #334155;
+  --color-text: #f1f5f9;
+  --color-text-muted: #cbd5e1;
+  --color-text-subtle: #94a3b8;
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-soft: #1e3a8a;
+  --color-link: #93c5fd;
+  --color-accent: #2dd4bf;
+  --color-accent-soft: #134e4a;
+  --color-on-accent: #0b1120;
+  --color-success: #4ade80;
+  --color-success-soft: #14532d;
+  --color-warning: #fbbf24;
+  --color-warning-soft: #78350f;
+  --color-danger: #f87171;
+  --color-danger-button: #dc2626;
+  --color-danger-hover: #b91c1c;
+  --color-danger-soft: #7f1d1d;
+  --color-info: #38bdf8;
+  --color-info-soft: #0c4a6e;
+  --color-focus-ring: #2dd4bf;
+  --color-overlay: rgba(0, 0, 0, 0.6);
+
+  --color-cat-essential-fg: #5eead4;
+  --color-cat-essential-bg: #134e4a;
+  --color-cat-functional-fg: #bfdbfe;
+  --color-cat-functional-bg: #1e3a8a;
+  --color-cat-analytics-fg: #ddd6fe;
+  --color-cat-analytics-bg: #4c1d95;
+  --color-cat-advertising-fg: #fed7aa;
+  --color-cat-advertising-bg: #7c2d12;
+  --color-cat-unknown-fg: #cbd5e1;
+  --color-cat-unknown-bg: #334155;
+
+  --elevation-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --elevation-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+  --elevation-lg: 0 12px 32px rgba(0, 0, 0, 0.6);
+
+  color-scheme: dark;
+}

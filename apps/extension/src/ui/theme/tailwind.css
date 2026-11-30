@@ -1,2 +1,54 @@
-/* Tailwind v4 entry. Design tokens (03_UI_Spec.md §1) are added in plan step 3.8. */
+/* Tailwind v4 entry for popup + dashboard (UI §1–§4). Tokens: ./tokens.css. */
 @import 'tailwindcss';
+@import './tokens.css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@layer base {
+  html {
+    color-scheme: light;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Popup root is 14 px so the rem-based scale shrinks proportionally (UI §2). */
+  html[data-surface='popup'] {
+    font-size: 87.5%;
+  }
+  body {
+    margin: 0;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+  /* UI §4 focus: visible ring on keyboard focus only; never removed without this replacement. */
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+  ::placeholder {
+    color: var(--color-text-subtle);
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* UI §4: reduced motion → no movement; only short opacity fades remain. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

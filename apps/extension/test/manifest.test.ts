@@ -1,6 +1,6 @@
 // @vitest-environment node
 // Verifies the built manifest against TRD §5.1. The build runs in test/global-setup.ts.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -96,5 +96,33 @@ describe('built manifest (TRD §5.1)', () => {
     const permissions = manifest.permissions as string[];
     expect(permissions).not.toContain('scripting');
     expect(permissions).not.toContain('declarativeNetRequest');
+  });
+});
+
+describe('build output (plan 3.8)', () => {
+  const out = outDir;
+
+  it('the dev-only component gallery is not in the production build', () => {
+    const files = readdirSync(out, { recursive: true })
+      .map(String)
+      .filter((f) => /\.(js|html|css)$/.test(f));
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) {
+      const text = readFileSync(join(out, f), 'utf8');
+      expect(text, f).not.toContain('Component gallery');
+      expect(text, f).not.toContain('ComponentGallery');
+    }
+  });
+
+  it('pages load the external theme bootstrap before the app and contain no inline scripts', () => {
+    for (const page of ['popup.html', 'dashboard.html']) {
+      const html = readFileSync(join(out, page), 'utf8');
+      const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)];
+      expect(scripts[0]?.[0]).toContain('src="/theme-boot.js"');
+      for (const s of scripts) expect(s[1]?.trim(), page).toBe('');
+    }
+    expect(readFileSync(join(out, 'theme-boot.js'), 'utf8')).toContain(
+      "localStorage.getItem('sv.theme')",
+    );
   });
 });

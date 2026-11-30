@@ -52,6 +52,8 @@ All text/background pairs below were checked for WCAG 2.2 AA (≥ 4.5:1 for body
 | advertising | `#C2410C` | `#FFEDD5` |
 | unknown | `#475569` | `#F1F5F9` |
 
+**Implementation names (TRD §16 D-17):** category tokens are declared as `--color-cat-{name}-fg` / `--color-cat-{name}-bg` (Tailwind's `--color-*` namespace, so `text-cat-essential-fg` / `bg-cat-essential-bg` exist); values unchanged. DESIGN.md's `on-primary` / `on-accent` / `on-danger` exist as `--color-on-*`, and `--color-danger-button` holds the danger **button** background (light = `--color-danger`, dark `#DC2626`, §1.2). Shadows are `--shadow-*: var(--elevation-*)` so the dark values in §4 apply.
+
 **Party tokens:** first-party uses `--color-accent` / `--color-accent-soft`; third-party uses `--cat-advertising-fg` / `--cat-advertising-bg`.
 
 ### 1.2 Dark theme (`[data-theme="dark"]`)
