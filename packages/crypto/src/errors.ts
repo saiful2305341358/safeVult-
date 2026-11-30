@@ -9,7 +9,7 @@ export type CryptoErrorCode = 'DECRYPT_FAILED' | 'RECOVERY_KEY_TYPO' | 'VALIDATI
 
 const MESSAGES: Record<CryptoErrorCode, string> = {
   DECRYPT_FAILED: 'Decryption failed.',
-  RECOVERY_KEY_TYPO: 'That Recovery Key has a typo. Check each group of 4 characters.',
+  RECOVERY_KEY_TYPO: 'This Recovery Key has a typo.',
   VALIDATION_ERROR: 'Invalid cryptographic input.',
 };
 
