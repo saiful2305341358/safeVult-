@@ -5,3 +5,5 @@ export * from './aead.js';
 export * from './kdf.js';
 export * from './keys.js';
 export * from './recovery.js';
+export * from './generator.js';
+export * from './strength.js';

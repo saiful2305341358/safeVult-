@@ -134,7 +134,9 @@ describe('parseRecoveryKey — typos → RECOVERY_KEY_TYPO', () => {
     const chars = formatRecoveryKey(fixedSecret(3)).replaceAll('-', '');
     for (let pos = 0; pos < chars.length - 1; pos++) {
       if (chars[pos] === chars[pos + 1]) continue;
-      expectTypo(chars.slice(0, pos) + chars.charAt(pos + 1) + chars.charAt(pos) + chars.slice(pos + 2));
+      expectTypo(
+        chars.slice(0, pos) + chars.charAt(pos + 1) + chars.charAt(pos) + chars.slice(pos + 2),
+      );
     }
   });
 
