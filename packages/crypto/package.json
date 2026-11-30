@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@securevault/shared": "0.1.0"
+    "@securevault/shared": "0.1.0",
+    "hash-wasm": "4.13.0"
   }
 }
