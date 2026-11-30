@@ -28,30 +28,42 @@ export interface ExtensionFixtures {
   popupUrl: string;
 }
 
+/** Launch Chromium with the E2E build in `userDataDir` (reuse the dir to simulate a restart). */
+export function launchExtension(userDataDir: string): Promise<BrowserContext> {
+  return chromium.launchPersistentContext(userDataDir, {
+    channel: 'chromium',
+    headless: true,
+    ...(process.env.SV_E2E_CHROMIUM === undefined
+      ? {}
+      : { executablePath: process.env.SV_E2E_CHROMIUM }),
+    args: [
+      `--disable-extensions-except=${E2E_EXTENSION_DIR}`,
+      `--load-extension=${E2E_EXTENSION_DIR}`,
+    ],
+  });
+}
+
+export const newProfileDir = (): string => mkdtempSync(join(tmpdir(), 'sv-e2e-'));
+
+/** The extension's service worker, woken (see `serviceWorker` fixture). */
+export async function extensionWorker(context: BrowserContext): Promise<Worker> {
+  let [worker] = context.serviceWorkers();
+  worker ??= await context.waitForEvent('serviceworker');
+  await worker.evaluate(() => true);
+  return worker;
+}
+
 export const test = base.extend<ExtensionFixtures>({
   // eslint-disable-next-line no-empty-pattern -- Playwright fixtures must destructure their deps
   context: async ({}, use) => {
-    const context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'sv-e2e-')), {
-      channel: 'chromium',
-      headless: true,
-      ...(process.env.SV_E2E_CHROMIUM === undefined
-        ? {}
-        : { executablePath: process.env.SV_E2E_CHROMIUM }),
-      args: [
-        `--disable-extensions-except=${E2E_EXTENSION_DIR}`,
-        `--load-extension=${E2E_EXTENSION_DIR}`,
-      ],
-    });
+    const context = await launchExtension(newProfileDir());
     await use(context);
     await context.close();
   },
   serviceWorker: async ({ context }, use) => {
-    let [worker] = context.serviceWorkers();
-    worker ??= await context.waitForEvent('serviceworker');
     // Chrome drops events that arrive before a freshly installed worker's first run has finished
-    // registering listeners: wait for it before driving pages (found in plan step 3.21).
-    await worker.evaluate(() => true);
-    await use(worker);
+    // registering listeners: wake it before driving pages (found in plan step 3.21).
+    await use(await extensionWorker(context));
   },
   extensionId: async ({ serviceWorker }, use) => {
     await use(new URL(serviceWorker.url()).host);

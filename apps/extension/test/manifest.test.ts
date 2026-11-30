@@ -114,6 +114,19 @@ describe('build output (plan 3.8)', () => {
     }
   });
 
+  it('carries nothing from the E2E harness (no test API URL; no test-only hooks exist)', () => {
+    // 4.5 drives the idle lock from the harness (CDP into the service worker), so the extension
+    // ships no test hook; this guards against the E2E build settings leaking into production.
+    const files = readdirSync(out, { recursive: true })
+      .map(String)
+      .filter((f) => /\.(js|html)$/.test(f));
+    for (const f of files) {
+      const text = readFileSync(join(out, f), 'utf8');
+      expect(text, f).not.toContain('localhost:8081');
+      expect(text, f).not.toMatch(/__sv_?test|e2e-hook/i);
+    }
+  });
+
   it('pages load the external theme bootstrap before the app and contain no inline scripts', () => {
     for (const page of ['popup.html', 'dashboard.html']) {
       const html = readFileSync(join(out, page), 'utf8');
