@@ -177,3 +177,16 @@ export async function revokeAllSessions(
     [userId, now],
   );
 }
+
+/** Lock the user row by id (serializes per-user code issuing and checking). */
+export async function findUserByIdForUpdate(
+  client: PoolClient,
+  userId: string,
+): Promise<UserRow | undefined> {
+  const { rows } = await client.query<UserRow>(
+    `SELECT id, email, email_verified_at IS NOT NULL AS verified
+       FROM users WHERE id = $1 FOR UPDATE`,
+    [userId],
+  );
+  return rows[0];
+}

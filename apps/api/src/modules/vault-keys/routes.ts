@@ -1,6 +1,10 @@
 /** Vault key routes (TRD §8.2), mounted under `/api/v1`; all require auth. */
 import {
   createVaultKeysBodySchema,
+  recoveryCompleteBodySchema,
+  recoveryVerifyBodySchema,
+  type RecoveryCompleteBody,
+  type RecoveryVerifyBody,
   updateMasterKeysBodySchema,
   updateRecoveryKeysBodySchema,
   type CreateVaultKeysBody,
@@ -11,6 +15,7 @@ import express, { type Router } from 'express';
 import type { ServiceDeps } from '../../deps.js';
 import { getAuth, requireAuth } from '../../middleware/require-auth.js';
 import { validate } from '../../middleware/validate.js';
+import { completeRecovery, requestRecovery, verifyRecovery } from './recovery-service.js';
 import { changeMasterKeys, createKeys, getKeys, replaceRecoveryKeys } from './service.js';
 
 export function createVaultKeysRouter(deps: ServiceDeps): Router {
@@ -43,6 +48,32 @@ export function createVaultKeysRouter(deps: ServiceDeps): Router {
         .json(
           await replaceRecoveryKeys(deps, getAuth(req).userId, req.body as UpdateRecoveryKeysBody),
         );
+    },
+  );
+
+  router.post('/vault/recovery/request', auth, async (req, res) => {
+    await requestRecovery(deps, getAuth(req).userId);
+    res.status(202).json({});
+  });
+
+  router.post(
+    '/vault/recovery/verify',
+    auth,
+    validate(recoveryVerifyBodySchema),
+    async (req, res) => {
+      const { code } = req.body as RecoveryVerifyBody;
+      res.status(200).json(await verifyRecovery(deps, getAuth(req).userId, code));
+    },
+  );
+
+  router.post(
+    '/vault/recovery/complete',
+    auth,
+    validate(recoveryCompleteBodySchema),
+    async (req, res) => {
+      res
+        .status(200)
+        .json(await completeRecovery(deps, getAuth(req).userId, req.body as RecoveryCompleteBody));
     },
   );
 
