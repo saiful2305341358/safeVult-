@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 import { defineConfig } from '@playwright/test';
-import { E2E_API_BASE_URL, E2E_API_PORT, FIXTURE_ORIGIN } from './ports.js';
+import { API_LOG_FILE, E2E_API_BASE_URL, E2E_API_PORT, FIXTURE_ORIGIN } from './ports.js';
 
 const API_DIR = join(import.meta.dirname, '..', '..', 'api');
 
@@ -45,15 +45,15 @@ export default defineConfig({
   webServer: [
     {
       // Fresh API process per run (in-memory rate limits start empty) on the test database.
-      command:
-        'npx tsx --env-file=.env scripts/migrate.ts up --test && npx tsx --env-file=.env src/server.ts',
+      // Its output is also written to API_LOG_FILE (production log level) for the canary scan.
+      command: `npx tsx --env-file=.env scripts/migrate.ts up --test && npx tsx --env-file=.env src/server.ts 2>&1 | tee "${API_LOG_FILE}"`,
       cwd: API_DIR,
       url: `${E2E_API_BASE_URL}/health`,
       env: {
         PORT: String(E2E_API_PORT),
         DATABASE_URL: apiTestDatabaseUrl(),
         NODE_ENV: 'test',
-        LOG_LEVEL: 'warn',
+        LOG_LEVEL: 'info',
       },
       reuseExistingServer: false,
       timeout: 60_000,
