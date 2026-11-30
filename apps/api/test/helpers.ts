@@ -289,3 +289,58 @@ export async function insertVaultItem(pool: Pool, userId: string): Promise<strin
   });
   return id;
 }
+
+// ---------- vault request bodies (random bytes in the right shapes) ----------
+
+export const b64Random = (n: number): string => randomBytes(n).toString('base64');
+export const encFieldRandom = (ctBytes: number): { iv: string; ct: string } => ({
+  iv: b64Random(12),
+  ct: b64Random(ctBytes),
+});
+export const ARGON2ID_KDF = {
+  algorithm: 'argon2id',
+  memoryKiB: 65536,
+  iterations: 3,
+  parallelism: 1,
+} as const;
+export const PBKDF2_KDF = { algorithm: 'pbkdf2-sha256', iterations: 600000 } as const;
+
+/** Body for POST /vault/keys. */
+export function vaultKeysBody(kdf: typeof ARGON2ID_KDF | typeof PBKDF2_KDF = ARGON2ID_KDF): {
+  kdf: typeof ARGON2ID_KDF | typeof PBKDF2_KDF;
+  kdfSalt: string;
+  wrappedDek: { iv: string; ct: string };
+  recoverySalt: string;
+  recoveryWrappedDek: { iv: string; ct: string };
+} {
+  return {
+    kdf,
+    kdfSalt: b64Random(16),
+    wrappedDek: encFieldRandom(48),
+    recoverySalt: b64Random(16),
+    recoveryWrappedDek: encFieldRandom(48),
+  };
+}
+
+/** A verified user with a live session; returns id + bearer header value. */
+export async function signedInUser(
+  pool: Pool,
+  email: string,
+  now: Date,
+): Promise<{ id: string; token: string; auth: string }> {
+  const id = await insertUser(pool, email, { createdAt: now });
+  const { token } = await insertSession(pool, id, now);
+  return { id, token, auth: `Bearer ${token}` };
+}
+
+// ---------- typed response readers (supertest bodies are `any`) ----------
+
+/** `error.code` of an API error response. */
+export function errCode(res: { body: unknown }): string {
+  return (res.body as { error: { code: string } }).error.code;
+}
+
+/** Parse a response body with a zod schema (fails the test on a contract mismatch). */
+export function dto<T>(schema: { parse: (v: unknown) => T }, res: { body: unknown }): T {
+  return schema.parse(res.body);
+}

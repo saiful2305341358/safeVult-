@@ -12,6 +12,7 @@ import { systemClock } from './lib/time.js';
 import { createLogger } from './logger.js';
 import { createAccountRouter } from './modules/account/routes.js';
 import { createAuthRouter } from './modules/auth/routes.js';
+import { createVaultKeysRouter } from './modules/vault-keys/routes.js';
 
 function readConfig(): Config {
   try {
@@ -40,7 +41,7 @@ const deps: ServiceDeps = {
 const app = createApp({
   config,
   logger,
-  routers: [createAuthRouter(deps), createAccountRouter(deps)],
+  routers: [createAuthRouter(deps), createAccountRouter(deps), createVaultKeysRouter(deps)],
 });
 
 const server = app.listen(config.PORT, (err?: Error) => {
