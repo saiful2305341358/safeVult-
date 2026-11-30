@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Simple login</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 40px;
+      }
+      input {
+        display: block;
+        width: 240px;
+        height: 32px;
+        margin: 8px 0;
+      }
+      button {
+        height: 32px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Sign in</h1>
+    <form id="login" action="/session" method="post">
+      <label for="u">Email or username</label
+      ><input id="u" name="login" type="text" autocomplete="username" />
+      <label for="p">Password</label
+      ><input id="p" name="password" type="password" autocomplete="current-password" />
+      <button type="submit">Sign in</button>
+    </form>
+  </body>
+</html>

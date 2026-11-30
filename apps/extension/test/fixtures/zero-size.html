@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Zero-size field</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 40px;
+      }
+      input {
+        display: block;
+        width: 240px;
+        height: 32px;
+        margin: 8px 0;
+      }
+      button {
+        height: 32px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Sign in</h1>
+    <form id="login">
+      <input id="u" type="text" name="username" />
+      <input
+        id="p"
+        type="password"
+        name="password"
+        style="width: 0; height: 0; border: 0; padding: 0"
+      />
+      <button type="submit">Log in</button>
+    </form>
+  </body>
+</html>

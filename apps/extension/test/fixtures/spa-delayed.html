@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Delayed SPA render</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 40px;
+      }
+      input {
+        display: block;
+        width: 240px;
+        height: 32px;
+        margin: 8px 0;
+      }
+      button {
+        height: 32px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Loading…</h1>
+    <div id="app"></div>
+    <script>
+      setTimeout(function () {
+        document.getElementById('app').innerHTML =
+          '<form id="login"><input id="u" name="user" autocomplete="username"><input id="p" type="password" name="pass"><button type="submit">Sign in</button></form>';
+      }, 800);
+    </script>
+  </body>
+</html>

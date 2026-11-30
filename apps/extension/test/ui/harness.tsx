@@ -7,6 +7,22 @@ import { AppError, type ErrorCode, type MessageType, type SessionState } from '@
 import { act, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
+/** Captured before any test installs fake timers (fake timers may replace `setImmediate`). */
+const realSetImmediate = globalThis.setImmediate;
+
+/**
+ * Let React run work it scheduled outside `act` (state set by an async mocked `send`): passive
+ * effects then register their timers before a test starts advancing fake time.
+ */
+export async function settle(): Promise<void> {
+  await act(
+    () =>
+      new Promise<void>((resolve) => {
+        realSetImmediate(resolve);
+      }),
+  );
+}
+
 export const STATES = {
   signedOut: { auth: 'signed_out', vault: 'none', email: null, lockReason: null },
   noVault: { auth: 'signed_in', vault: 'no_vault', email: 'a@example.com', lockReason: null },
@@ -86,6 +102,7 @@ export async function renderDashboard(hash: string, state: SessionState): Promis
   window.location.hash = hash;
   render(<DashboardApp router={createDashboardRouter()} />);
   await screen.findByRole('heading', { level: 1 });
+  await settle();
 }
 
 /** Payloads sent for `type`, in order. */
