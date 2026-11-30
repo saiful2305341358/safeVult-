@@ -7,6 +7,7 @@ import { ALARMS } from '@securevault/shared';
 import { browser } from 'wxt/browser';
 import { apiBaseUrlFromEnv, createApiClient, type ApiClient } from './api-client.js';
 import { authHandlers } from './auth-service.js';
+import { autofillHandlers, createAutofillService } from './autofill-service.js';
 import { cookieHandlers } from './cookie-tracker/handlers.js';
 import { pruneHistory } from './cookie-tracker/history-store.js';
 import { createVisitRecorder } from './cookie-tracker/visit-recorder.js';
@@ -44,6 +45,7 @@ export function coreHandlers(services: Services = createServices()): Handlers {
     ...authHandlers(api),
     ...cookieHandlers(),
     ...uiHandlers(),
+    ...autofillHandlers(createAutofillService(items)),
     'settings.get': () => getSettings(),
     'settings.update': (patch) => updateSettings(patch),
     'vault.setup': ({ masterPassword }) => vault.setup(masterPassword),
