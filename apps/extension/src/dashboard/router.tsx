@@ -6,6 +6,12 @@ import { Guard } from './guard.js';
 import { AppLayout } from './layouts/AppLayout.js';
 import { AuthLayout } from './layouts/AuthLayout.js';
 import { Placeholder } from './screens/Placeholder.js';
+import { ResetPassword } from './screens/ResetPassword.js';
+import { ForgotPassword } from './screens/ForgotPassword.js';
+import { Login } from './screens/Login.js';
+import { VerifyEmail } from './screens/VerifyEmail.js';
+import { Register } from './screens/Register.js';
+import { Welcome } from './screens/Welcome.js';
 import { SessionProvider } from './session.js';
 import { useSettingsTheme } from './use-settings-theme.js';
 
@@ -21,12 +27,12 @@ export function createDashboardRouter() {
     {
       element: guarded(<AuthLayout />),
       children: [
-        { path: '/welcome', element: <Placeholder title="Welcome" /> },
-        { path: '/register', element: <Placeholder title="Create account" /> },
-        { path: '/verify-email', element: <Placeholder title="Verify email" /> },
-        { path: '/login', element: <Placeholder title="Log in" /> },
-        { path: '/forgot-password', element: <Placeholder title="Forgot account password" /> },
-        { path: '/reset-password', element: <Placeholder title="Reset account password" /> },
+        { path: '/welcome', element: <Welcome /> },
+        { path: '/register', element: <Register /> },
+        { path: '/verify-email', element: <VerifyEmail /> },
+        { path: '/login', element: <Login /> },
+        { path: '/forgot-password', element: <ForgotPassword /> },
+        { path: '/reset-password', element: <ResetPassword /> },
         { path: '/setup-vault', element: <Placeholder title="Create Master Password" /> },
         { path: '/recovery-key', element: <Placeholder title="Save Recovery Key" /> },
         { path: '/unlock', element: <Placeholder title="Unlock" /> },

@@ -153,7 +153,7 @@ describe('resolveRedirect (AppFlow §3 table)', () => {
 
 describe('rendered shell', () => {
   it.each([
-    ['#/', S.signedOut, '/welcome', 'Welcome'],
+    ['#/', S.signedOut, '/welcome', /Passwords that fill themselves/],
     ['#/passwords', S.noVault, '/setup-vault', 'Create Master Password'],
     ['#/login', S.unlocked, '/', 'Dashboard'],
     ['#/generator', S.locked, '/unlock?next=%2Fgenerator', 'Unlock'],
@@ -195,7 +195,9 @@ describe('rendered shell', () => {
   it('a 401-style sign-out shows "Your session ended. Please log in again."', async () => {
     await renderAt('#/', S.unlocked);
     broadcast({ ...S.signedOut, lockReason: 'signed_out' });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Welcome' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: /Passwords that fill themselves/ }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Your session ended. Please log in again.');
   });
 
