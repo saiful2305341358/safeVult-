@@ -236,6 +236,7 @@ describe('through the router (origin from sender, top frame, rate limit)', () =>
       vault: session,
       items,
       recovery: {} as never,
+      capture: {} as never,
     });
     expect(typeof h['autofill.query']).toBe('function');
     expect(typeof h['autofill.fill']).toBe('function');

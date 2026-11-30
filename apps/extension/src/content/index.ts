@@ -6,16 +6,21 @@ import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import { createShadowRootUi } from 'wxt/utils/content-script-ui/shadow-root';
 import { send } from '../lib/messaging.js';
 import { isEligiblePage, startAutofill } from './autofill.js';
+import { startCapture } from './capture.js';
 import contentCss from './ui/content.css?inline';
+import { createCaptureUi, type CaptureUi } from './ui/save-banner.js';
 import { createWidgets, type Widgets } from './ui/widgets.js';
 
 export const UI_HOST_TAG = 'securevault-ui';
 
 /** Re-attach the host if the page (e.g. an SPA re-rendering `<body>`) removed it. */
-function reattaching(widgets: Widgets, host: HTMLElement, doc: Document): Widgets {
-  const ensure = (): void => {
+function ensureAttached(host: HTMLElement, doc: Document): () => void {
+  return () => {
     if (!host.isConnected) doc.body.append(host);
   };
+}
+
+function reattaching(widgets: Widgets, ensure: () => void): Widgets {
   return {
     ...widgets,
     showChip: (...args) => {
@@ -33,6 +38,20 @@ function reattaching(widgets: Widgets, host: HTMLElement, doc: Document): Widget
   };
 }
 
+function reattachingUi(ui: CaptureUi, ensure: () => void): CaptureUi {
+  return {
+    ...ui,
+    showBanner: (...args) => {
+      ensure();
+      ui.showBanner(...args);
+    },
+    showToast: (...args) => {
+      ensure();
+      ui.showToast(...args);
+    },
+  };
+}
+
 export async function startContent(ctx: ContentScriptContext): Promise<void> {
   if (!isEligiblePage(location)) return;
   const ui = await createShadowRootUi(ctx, {
@@ -42,20 +61,33 @@ export async function startContent(ctx: ContentScriptContext): Promise<void> {
     append: 'last',
     mode: 'closed',
     css: contentCss,
-    onMount: (container) => createWidgets(container),
-    onRemove: (widgets) => widgets?.destroy(),
+    onMount: (container) => ({
+      widgets: createWidgets(container),
+      captureUi: createCaptureUi(container),
+    }),
+    onRemove: (mounted) => {
+      mounted?.widgets.destroy();
+      mounted?.captureUi.destroy();
+    },
   });
   ui.mount();
-  const widgets = ui.mounted;
-  if (widgets === undefined) return;
+  const mounted = ui.mounted;
+  if (mounted === undefined) return;
+  const ensure = ensureAttached(ui.shadowHost, document);
   const autofill = startAutofill({
     doc: document,
     location,
     send,
-    widgets: reattaching(widgets, ui.shadowHost, document),
+    widgets: reattaching(mounted.widgets, ensure),
+  });
+  const capture = startCapture({
+    doc: document,
+    send,
+    ui: reattachingUi(mounted.captureUi, ensure),
   });
   ctx.onInvalidated(() => {
     autofill.stop();
+    capture.stop();
   });
-  await autofill.scan();
+  await Promise.all([autofill.scan(), capture.showPending()]);
 }

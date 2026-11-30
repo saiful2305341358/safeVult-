@@ -1,6 +1,6 @@
 // Content widgets draw lucide icons as plain SVG; keep them identical to the installed lucide-react.
 import { render } from '@testing-library/react';
-import { KeyRound, Lock, X, type LucideIcon } from 'lucide-react';
+import { KeyRound, Lock, ShieldCheck, X, type LucideIcon } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
 import { ICONS, icon } from '../../src/content/ui/icons.js';
 
@@ -15,6 +15,7 @@ describe('content icons', () => {
   it.each([
     ['keyRound', KeyRound],
     ['lock', Lock],
+    ['shieldCheck', ShieldCheck],
     ['x', X],
   ] as [keyof typeof ICONS, LucideIcon][])('%s matches lucide-react', (name, Component) => {
     const { container } = render(<Component />);

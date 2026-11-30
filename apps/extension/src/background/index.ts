@@ -8,6 +8,7 @@ import { browser } from 'wxt/browser';
 import { apiBaseUrlFromEnv, createApiClient, type ApiClient } from './api-client.js';
 import { authHandlers } from './auth-service.js';
 import { autofillHandlers, createAutofillService } from './autofill-service.js';
+import { captureHandlers, createCaptureService, type CaptureService } from './capture-service.js';
 import { cookieHandlers } from './cookie-tracker/handlers.js';
 import { pruneHistory } from './cookie-tracker/history-store.js';
 import { createVisitRecorder } from './cookie-tracker/visit-recorder.js';
@@ -28,6 +29,7 @@ export interface Services {
   vault: VaultSessionService;
   items: VaultService;
   recovery: RecoveryService;
+  capture: CaptureService;
 }
 
 export function createServices(
@@ -35,17 +37,24 @@ export function createServices(
 ): Services {
   const vault = createVaultSession(api);
   const items = createVaultService(api, vault);
-  return { api, vault, items, recovery: createRecoveryService(api, vault, items) };
+  return {
+    api,
+    vault,
+    items,
+    recovery: createRecoveryService(api, vault, items),
+    capture: createCaptureService(items),
+  };
 }
 
 /** Message handlers for every background module wired so far. */
 export function coreHandlers(services: Services = createServices()): Handlers {
-  const { api, vault, items, recovery } = services;
+  const { api, vault, items, recovery, capture } = services;
   return {
     ...authHandlers(api),
     ...cookieHandlers(),
     ...uiHandlers(),
     ...autofillHandlers(createAutofillService(items)),
+    ...captureHandlers(capture),
     'settings.get': () => getSettings(),
     'settings.update': (patch) => updateSettings(patch),
     'vault.setup': ({ masterPassword }) => vault.setup(masterPassword),
@@ -109,7 +118,10 @@ export function startBackground(options: BackgroundOptions = {}): Services {
     },
     { urls: ['<all_urls>'] },
   );
-  browser.tabs.onRemoved.addListener((tabId) => void recorder.onTabRemoved(tabId));
+  browser.tabs.onRemoved.addListener((tabId) => {
+    void recorder.onTabRemoved(tabId);
+    void services.capture.forgetTab(tabId);
+  });
   // Then async startup work.
   void restrictSessionStorage();
   void ensureVaultAlarms();

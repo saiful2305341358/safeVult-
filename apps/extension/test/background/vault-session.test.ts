@@ -15,6 +15,7 @@ import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startBackground } from '../../src/background/index.js';
+import { createCaptureService } from '../../src/background/capture-service.js';
 import { createRecoveryService } from '../../src/background/recovery-service.js';
 import { computeSessionState } from '../../src/background/session-state.js';
 import { createVaultService } from '../../src/background/vault-service.js';
@@ -308,6 +309,7 @@ describe('idle lock (alarm sv-idle)', () => {
         vault,
         items,
         recovery: createRecoveryService(api.client, vault, items),
+        capture: createCaptureService(items),
       },
     });
     await vi.waitFor(async () => {
