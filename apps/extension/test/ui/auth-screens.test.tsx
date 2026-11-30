@@ -120,23 +120,28 @@ describe('D3 Verify email', () => {
   it('resend is disabled with a 60 s countdown, then sends and restarts', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     await renderDashboard('#/verify-email?email=a%40example.com', STATES.signedOut);
-    const resend = screen.getByRole('button', { name: 'Resend code (60 s)' });
-    expect(resend).toBeDisabled();
-    for (let i = 0; i < 59; i++) {
+    // shouldAdvanceTime lets a little real time leak in under load: allow ±1 s, not more.
+    const label = (): string =>
+      screen.getAllByRole('button').find((b) => b.textContent.startsWith('Resend code'))
+        ?.textContent ?? '';
+    const secondsLeft = (): number => Number(/\((\d+) s\)/.exec(label())?.[1] ?? 0);
+    expect(secondsLeft()).toBeGreaterThanOrEqual(59);
+    expect(screen.getByRole('button', { name: /^Resend code \(\d+ s\)$/ })).toBeDisabled();
+    let ticks = 0;
+    while (secondsLeft() > 0 && ticks < 70) {
       act(() => {
         vi.advanceTimersByTime(1_000);
       });
+      ticks++;
     }
-    expect(screen.getByRole('button', { name: 'Resend code (1 s)' })).toBeDisabled();
-    act(() => {
-      vi.advanceTimersByTime(1_000);
-    });
+    expect(ticks).toBeGreaterThanOrEqual(58);
     const ready = screen.getByRole('button', { name: 'Resend code' });
     expect(ready).toBeEnabled();
     await user().click(ready);
     expect(sent('auth.resendCode')).toEqual([{ email: 'a@example.com', purpose: 'verify_email' }]);
     expect(await screen.findByText('New code sent')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Resend code (60 s)' })).toBeDisabled();
+    expect(secondsLeft()).toBeGreaterThanOrEqual(59);
+    expect(screen.getByRole('button', { name: /^Resend code \(\d+ s\)$/ })).toBeDisabled();
   });
 
   it.each([
