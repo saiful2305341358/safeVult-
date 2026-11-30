@@ -9,6 +9,7 @@ import { apiBaseUrlFromEnv, createApiClient, type ApiClient } from './api-client
 import { authHandlers } from './auth-service.js';
 import { createMessageListener, createRouter, type Handlers } from './router.js';
 import { restrictSessionStorage } from './session-state.js';
+import { createVaultService, type VaultService } from './vault-service.js';
 import { getSettings, updateSettings } from './settings-store.js';
 import {
   createVaultSession,
@@ -19,17 +20,19 @@ import {
 export interface Services {
   api: ApiClient;
   vault: VaultSessionService;
+  items: VaultService;
 }
 
 export function createServices(
   api: ApiClient = createApiClient({ baseUrl: apiBaseUrlFromEnv() }),
 ): Services {
-  return { api, vault: createVaultSession(api) };
+  const vault = createVaultSession(api);
+  return { api, vault, items: createVaultService(api, vault) };
 }
 
 /** Message handlers for every background module wired so far. */
 export function coreHandlers(services: Services = createServices()): Handlers {
-  const { api, vault } = services;
+  const { api, vault, items } = services;
   return {
     ...authHandlers(api),
     'settings.get': () => getSettings(),
@@ -37,6 +40,15 @@ export function coreHandlers(services: Services = createServices()): Handlers {
     'vault.setup': ({ masterPassword }) => vault.setup(masterPassword),
     'vault.unlock': ({ masterPassword }) => vault.unlock(masterPassword),
     'vault.lock': () => vault.lock('manual'),
+    'vault.list': async () => ({ items: await items.list() }),
+    'vault.getItem': ({ id, reveal }) => items.getItem(id, reveal),
+    'vault.getEncrypted': ({ id }) => items.getEncrypted(id),
+    'vault.create': (input) => items.create(input),
+    'vault.update': (input) => items.update(input),
+    'vault.delete': async ({ id }) => {
+      await items.remove(id);
+      return {};
+    },
   };
 }
 
