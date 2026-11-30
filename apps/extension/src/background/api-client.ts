@@ -87,11 +87,14 @@ export function createApiClient({
       }
 
       if (!res.ok) {
-        if (res.status === 401 && token !== null) {
+        const parsed = errorBodySchema.safeParse(await res.json().catch(() => null));
+        // An authenticated 401 ends the session — except INVALID_CREDENTIALS, which is a wrong
+        // re-entered password (DELETE /me), not a dead token.
+        const code = parsed.success ? parsed.data.error.code : null;
+        if (res.status === 401 && token !== null && code !== 'INVALID_CREDENTIALS') {
           await onUnauthorized();
           throw new AppError('UNAUTHORIZED', SESSION_ENDED_MESSAGE);
         }
-        const parsed = errorBodySchema.safeParse(await res.json().catch(() => null));
         if (parsed.success && isApiErrorCode(parsed.data.error.code)) {
           const { code, message, details } = parsed.data.error;
           throw new AppError(code, message, details);

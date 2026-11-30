@@ -175,14 +175,16 @@ describe('computeSessionState', () => {
     expect((await computeSessionState()).vault).toBe('locked');
   });
 
-  it('locked: idle / manual from sv.lock.v1, otherwise browser_restart', async () => {
+  it('locked: idle / manual / null from sv.lock.v1; no record at all ⇒ browser_restart', async () => {
     await setLocal(STORAGE_KEYS.local.auth, auth());
     expect(await computeSessionState()).toEqual(state({ lockReason: 'browser_restart' }));
     await setLockReason('idle');
     expect((await computeSessionState()).lockReason).toBe('idle');
     await setLockReason('manual');
     expect((await computeSessionState()).lockReason).toBe('manual');
-    await setLockReason(null);
+    await setLockReason(null); // fresh sign-in, vault not unlocked yet
+    expect((await computeSessionState()).lockReason).toBeNull();
+    await fakeBrowser.storage.session.clear(); // browser restart
     expect((await computeSessionState()).lockReason).toBe('browser_restart');
   });
 });

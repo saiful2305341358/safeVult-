@@ -27,9 +27,9 @@ export async function restrictSessionStorage(): Promise<void> {
   }
 }
 
+/** `null` records "locked since sign-in"; only an absent record means a browser restart. */
 export async function setLockReason(reason: StoredLockReason | null): Promise<void> {
-  if (reason === null) await removeKeys('session', [STORAGE_KEYS.session.lock]);
-  else await writeKey('session', STORAGE_KEYS.session.lock, { reason });
+  await writeKey('session', STORAGE_KEYS.session.lock, { reason });
 }
 
 export async function computeSessionState(now: number = Date.now()): Promise<SessionState> {
@@ -50,13 +50,13 @@ export async function computeSessionState(now: number = Date.now()): Promise<Ses
   if (vault !== null && vault.userId === auth.userId) {
     return { auth: 'signed_in', vault: 'unlocked', email: auth.email, lockReason: null };
   }
-  const reason = lock?.reason;
+  // Session storage is empty after a browser restart, so no record at all ⇒ restart.
+  const reason = lock === null ? 'browser_restart' : lock.reason;
   return {
     auth: 'signed_in',
     vault: 'locked',
     email: auth.email,
-    // Session storage is empty after a browser restart, so no recorded reason ⇒ restart.
-    lockReason: reason === 'idle' || reason === 'manual' ? reason : 'browser_restart',
+    lockReason: reason === 'signed_out' ? null : reason,
   };
 }
 

@@ -325,7 +325,7 @@ No `web_accessible_resources`, no `externally_connectable`, no `scripting` permi
 | session | `sv.vaultCache.v1` | `{ items: VaultItemDTO[], index: {id, origin, username}[], fetchedAt }` | ciphertext + decrypted origin/username only |
 | session | `sv.tabs.v1` | `Record<tabId, { site, origin, hosts: string[], committedAt }>` | cookie tracker scratch |
 | session | `sv.capture.v1` | `Record<tabId, PendingCapture>` | ≤ 120 s; contains plaintext password in session memory only |
-| session | `sv.lock.v1` | `{ reason: 'idle'\|'manual'\|'signed_out' }` | last lock/sign-out reason, so `SessionState.lockReason` survives a service-worker restart; absent while signed in and locked ⇒ `browser_restart` |
+| session | `sv.lock.v1` | `{ reason: 'idle'\|'manual'\|'signed_out'\|null }` | last lock/sign-out reason, so `SessionState.lockReason` survives a service-worker restart; `null` = locked since sign-in; **absent** while signed in and locked ⇒ `browser_restart` |
 | page `localStorage` | `sv.theme` | `'light'\|'dark'` | pre-paint theme cache only |
 
 Never use `chrome.storage.sync`.

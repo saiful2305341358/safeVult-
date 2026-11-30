@@ -48,7 +48,8 @@ export type VaultSession = z.infer<typeof vaultSessionSchema>;
 /** `sv.lock.v1` (session, D-16). */
 export const LOCK_REASONS = ['idle', 'manual', 'signed_out'] as const;
 export type StoredLockReason = (typeof LOCK_REASONS)[number];
-export const lockRecordSchema = z.object({ reason: z.enum(LOCK_REASONS) }).strict();
+/** `reason: null` = locked since sign-in in this browser session (not a restart). */
+export const lockRecordSchema = z.object({ reason: z.enum(LOCK_REASONS).nullable() }).strict();
 
 export const readAuth = (): Promise<AuthRecord | null> =>
   readKey('local', STORAGE_KEYS.local.auth, authRecordSchema);

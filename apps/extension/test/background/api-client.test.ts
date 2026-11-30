@@ -200,13 +200,11 @@ describe('errors', () => {
 
   it('unauthenticated 401 (wrong login password) is an ordinary error, nothing cleared', async () => {
     await signIn();
-    const fetchImpl = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(
-        json(401, {
-          error: { code: 'INVALID_CREDENTIALS', message: 'Email or password is incorrect.' },
-        }),
-      );
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+      json(401, {
+        error: { code: 'INVALID_CREDENTIALS', message: 'Email or password is incorrect.' },
+      }),
+    );
     await expect(
       client(fetchImpl).request('POST', '/auth/login', { auth: false }),
     ).rejects.toMatchObject({
@@ -214,6 +212,33 @@ describe('errors', () => {
     });
     expect(await fakeBrowser.storage.local.get(STORAGE_KEYS.local.auth)).not.toEqual({});
     expect(browser.runtime.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('authenticated 401 INVALID_CREDENTIALS (wrong password on DELETE /me) keeps the session', async () => {
+    await signIn();
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+      json(401, {
+        error: { code: 'INVALID_CREDENTIALS', message: 'Email or password is incorrect.' },
+      }),
+    );
+    await expect(
+      client(fetchImpl).request('DELETE', '/me', { body: { password: 'wrong-pass' } }),
+    ).rejects.toMatchObject({
+      code: 'INVALID_CREDENTIALS',
+    });
+    expect(await fakeBrowser.storage.local.get(STORAGE_KEYS.local.auth)).not.toEqual({});
+    expect(browser.runtime.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('authenticated 401 without a parseable body still ends the session', async () => {
+    await signIn();
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response('nope', { status: 401 }));
+    await expect(client(fetchImpl).request('GET', '/me')).rejects.toMatchObject({
+      code: 'UNAUTHORIZED',
+    });
+    expect(await fakeBrowser.storage.local.get(STORAGE_KEYS.local.auth)).toEqual({});
   });
 
   it('never writes to the console (bodies and tokens are not logged)', async () => {

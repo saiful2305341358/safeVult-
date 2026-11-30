@@ -4,6 +4,8 @@
  * Module-level variables are caches only; state lives in chrome.storage.
  */
 import { browser } from 'wxt/browser';
+import { apiBaseUrlFromEnv, createApiClient, type ApiClient } from './api-client.js';
+import { authHandlers } from './auth-service.js';
 import { createMessageListener, createRouter, type Handlers } from './router.js';
 import { restrictSessionStorage } from './session-state.js';
 import { getSettings, updateSettings } from './settings-store.js';
@@ -13,8 +15,11 @@ export interface BackgroundOptions {
 }
 
 /** Handlers owned by the core background modules (later steps add theirs). */
-export function coreHandlers(): Handlers {
+export function coreHandlers(
+  api: ApiClient = createApiClient({ baseUrl: apiBaseUrlFromEnv() }),
+): Handlers {
   return {
+    ...authHandlers(api),
     'settings.get': () => getSettings(),
     'settings.update': (patch) => updateSettings(patch),
   };
