@@ -1,0 +1,84 @@
+/** Dashboard hash router (AppFlow §3). Every route renders inside the guard. */
+import { lazy, Suspense, type ReactNode } from 'react';
+import { createHashRouter, Navigate, RouterProvider } from 'react-router';
+import { ToastProvider } from '../ui/components/index.js';
+import { Guard } from './guard.js';
+import { AppLayout } from './layouts/AppLayout.js';
+import { AuthLayout } from './layouts/AuthLayout.js';
+import { Placeholder } from './screens/Placeholder.js';
+import { SessionProvider } from './session.js';
+import { useSettingsTheme } from './use-settings-theme.js';
+
+const guarded = (el: ReactNode) => <Guard>{el}</Guard>;
+
+// Dev-only gallery (plan 3.8): absent from production because `import.meta.env.DEV` is false.
+const Gallery = import.meta.env.DEV
+  ? lazy(() => import('./dev/ComponentGallery.js').then((m) => ({ default: m.ComponentGallery })))
+  : null;
+
+export function createDashboardRouter() {
+  return createHashRouter([
+    {
+      element: guarded(<AuthLayout />),
+      children: [
+        { path: '/welcome', element: <Placeholder title="Welcome" /> },
+        { path: '/register', element: <Placeholder title="Create account" /> },
+        { path: '/verify-email', element: <Placeholder title="Verify email" /> },
+        { path: '/login', element: <Placeholder title="Log in" /> },
+        { path: '/forgot-password', element: <Placeholder title="Forgot account password" /> },
+        { path: '/reset-password', element: <Placeholder title="Reset account password" /> },
+        { path: '/setup-vault', element: <Placeholder title="Create Master Password" /> },
+        { path: '/recovery-key', element: <Placeholder title="Save Recovery Key" /> },
+        { path: '/unlock', element: <Placeholder title="Unlock" /> },
+        { path: '/recover-vault', element: <Placeholder title="Recover vault" /> },
+      ],
+    },
+    {
+      element: guarded(<AppLayout />),
+      children: [
+        { path: '/', element: <Placeholder title="Dashboard" /> },
+        { path: '/passwords', element: <Placeholder title="All Passwords" /> },
+        { path: '/passwords/new', element: <Placeholder title="Add password" /> },
+        { path: '/passwords/:id', element: <Placeholder title="Password detail" /> },
+        { path: '/passwords/:id/edit', element: <Placeholder title="Edit password" /> },
+        { path: '/generator', element: <Placeholder title="Password generator" /> },
+        { path: '/recovery', element: <Placeholder title="Recovery" /> },
+        { path: '/settings', element: <Placeholder title="Settings" /> },
+      ],
+    },
+    ...(Gallery === null
+      ? []
+      : [
+          {
+            path: '/__components',
+            element: (
+              <Suspense fallback={null}>
+                <Gallery />
+              </Suspense>
+            ),
+          },
+        ]),
+    // 404 → state home (the guard computes it from '/').
+    { path: '*', element: <Navigate to="/" replace /> },
+  ]);
+}
+
+function ThemeSync() {
+  useSettingsTheme();
+  return null;
+}
+
+export function DashboardApp({
+  router = createDashboardRouter(),
+}: {
+  router?: ReturnType<typeof createDashboardRouter>;
+}) {
+  return (
+    <ToastProvider>
+      <ThemeSync />
+      <SessionProvider>
+        <RouterProvider router={router} />
+      </SessionProvider>
+    </ToastProvider>
+  );
+}
