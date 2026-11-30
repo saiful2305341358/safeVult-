@@ -67,6 +67,11 @@ export interface VaultSessionService {
   setup(masterPassword: string): Promise<{ recoveryKey: string }>;
   unlock(masterPassword: string): Promise<SessionState>;
   lock(reason: 'idle' | 'manual'): Promise<SessionState>;
+  /**
+   * Run `fn` with a temporary copy of the raw DEK bytes (re-wrapping only: recovery regenerate,
+   * change Master Password). The copy is zeroed when `fn` settles.
+   */
+  withRawDek<T>(fn: (dek: Uint8Array, userId: string) => Promise<T>): Promise<T>;
   /** Run `fn` with the DEK key; `VAULT_LOCKED` if locked. Updates `lastActivityAt`. */
   withDek<T>(fn: (vault: UnlockedVault) => Promise<T>): Promise<T>;
   /** Store a raw DEK as the unlocked session (setup, unlock, recovery). Wipes `dek`. */
@@ -217,6 +222,20 @@ export function createVaultSession(
         lastActivityAt: Date.now(),
       });
       return fn({ key: cached.key, userId: session.userId });
+    },
+
+    async withRawDek(fn) {
+      const auth = await readAuth();
+      const session = await readVaultSession();
+      if (auth === null || session === null || session.userId !== auth.userId) {
+        throw new AppError('VAULT_LOCKED', VAULT_LOCKED_MESSAGE);
+      }
+      const dek = fromBase64(session.dekB64);
+      try {
+        return await fn(dek, session.userId);
+      } finally {
+        dek.fill(0); // TRD §9.4
+      }
     },
 
     async checkIdle(now = Date.now()) {

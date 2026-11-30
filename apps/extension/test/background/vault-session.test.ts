@@ -15,6 +15,7 @@ import { browser } from 'wxt/browser';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startBackground } from '../../src/background/index.js';
+import { createRecoveryService } from '../../src/background/recovery-service.js';
 import { computeSessionState } from '../../src/background/session-state.js';
 import { createVaultService } from '../../src/background/vault-service.js';
 import { updateSettings } from '../../src/background/settings-store.js';
@@ -300,8 +301,14 @@ describe('idle lock (alarm sv-idle)', () => {
 
   it('startBackground creates the 1-minute alarm and locks after the timeout via the alarm', async () => {
     vi.spyOn(browser.storage.session, 'setAccessLevel').mockResolvedValue(undefined);
+    const items = createVaultService(api.client, vault);
     startBackground({
-      services: { api: api.client, vault, items: createVaultService(api.client, vault) },
+      services: {
+        api: api.client,
+        vault,
+        items,
+        recovery: createRecoveryService(api.client, vault, items),
+      },
     });
     await vi.waitFor(async () => {
       expect(await browser.alarms.get('sv-idle')).toMatchObject({ periodInMinutes: 1 });

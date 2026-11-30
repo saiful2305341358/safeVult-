@@ -8,6 +8,7 @@ import { browser } from 'wxt/browser';
 import { apiBaseUrlFromEnv, createApiClient, type ApiClient } from './api-client.js';
 import { authHandlers } from './auth-service.js';
 import { createMessageListener, createRouter, type Handlers } from './router.js';
+import { createRecoveryService, type RecoveryService } from './recovery-service.js';
 import { restrictSessionStorage } from './session-state.js';
 import { createVaultService, type VaultService } from './vault-service.js';
 import { getSettings, updateSettings } from './settings-store.js';
@@ -21,18 +22,20 @@ export interface Services {
   api: ApiClient;
   vault: VaultSessionService;
   items: VaultService;
+  recovery: RecoveryService;
 }
 
 export function createServices(
   api: ApiClient = createApiClient({ baseUrl: apiBaseUrlFromEnv() }),
 ): Services {
   const vault = createVaultSession(api);
-  return { api, vault, items: createVaultService(api, vault) };
+  const items = createVaultService(api, vault);
+  return { api, vault, items, recovery: createRecoveryService(api, vault, items) };
 }
 
 /** Message handlers for every background module wired so far. */
 export function coreHandlers(services: Services = createServices()): Handlers {
-  const { api, vault, items } = services;
+  const { api, vault, items, recovery } = services;
   return {
     ...authHandlers(api),
     'settings.get': () => getSettings(),
@@ -40,6 +43,16 @@ export function coreHandlers(services: Services = createServices()): Handlers {
     'vault.setup': ({ masterPassword }) => vault.setup(masterPassword),
     'vault.unlock': ({ masterPassword }) => vault.unlock(masterPassword),
     'vault.lock': () => vault.lock('manual'),
+    'vault.changeMasterPassword': async (input) => {
+      await recovery.changeMasterPassword(input);
+      return {};
+    },
+    'recovery.start': async () => {
+      await recovery.start();
+      return {};
+    },
+    'recovery.complete': (input) => recovery.complete(input),
+    'recovery.regenerate': () => recovery.regenerate(),
     'vault.list': async () => ({ items: await items.list() }),
     'vault.getItem': ({ id, reveal }) => items.getItem(id, reveal),
     'vault.getEncrypted': ({ id }) => items.getEncrypted(id),
