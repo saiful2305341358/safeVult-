@@ -5,7 +5,8 @@ import { ToastProvider } from '../ui/components/index.js';
 import { Guard } from './guard.js';
 import { AppLayout } from './layouts/AppLayout.js';
 import { AuthLayout } from './layouts/AuthLayout.js';
-import { Placeholder } from './screens/Placeholder.js';
+import { Settings } from './screens/Settings.js';
+import { Recovery } from './screens/Recovery.js';
 import { Generator } from './screens/Generator.js';
 import { EditPassword } from './screens/EditPassword.js';
 import { PasswordDetail } from './screens/PasswordDetail.js';
@@ -58,8 +59,8 @@ export function createDashboardRouter() {
         { path: '/passwords/:id', element: <PasswordDetail /> },
         { path: '/passwords/:id/edit', element: <EditPassword /> },
         { path: '/generator', element: <Generator /> },
-        { path: '/recovery', element: <Placeholder title="Recovery" /> },
-        { path: '/settings', element: <Placeholder title="Settings" /> },
+        { path: '/recovery', element: <Recovery /> },
+        { path: '/settings', element: <Settings /> },
       ],
     },
     ...(Gallery === null

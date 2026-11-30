@@ -1,6 +1,5 @@
 import { Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
 import { send } from '../../lib/messaging.js';
 import { Alert, Button, Checkbox, useToast } from '../../ui/components/index.js';
 import { COPIED_TOAST, copySecret } from '../clipboard.js';
@@ -31,12 +30,10 @@ export function recoveryKeyFile(key: string, email: string, date: Date): string 
 
 /** D8 Save Recovery Key — one-time display (AppFlow §5). */
 export function RecoveryKey() {
-  const navigate = useNavigate();
   const toast = useToast();
   const { state, recoveryKey: pending, clearRecoveryKey } = useSession();
   // The guard only renders D8 while a key is pending.
   const recoveryKey = pending?.key ?? '';
-  const from = pending?.from ?? 'setup';
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,8 +67,7 @@ export function RecoveryKey() {
     setError(null);
     try {
       await send('recovery.confirm');
-      clearRecoveryKey();
-      void navigate(from === 'regenerate' ? '/recovery' : '/', { replace: true });
+      clearRecoveryKey(); // the guard leaves D8 for #/ (setup) or #/recovery (regenerate)
     } catch (err) {
       setError(messageFor(err));
     } finally {

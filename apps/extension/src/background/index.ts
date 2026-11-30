@@ -40,6 +40,7 @@ export function coreHandlers(services: Services = createServices()): Handlers {
     ...authHandlers(api),
     'settings.get': () => getSettings(),
     'settings.update': (patch) => updateSettings(patch),
+    'tracking.setPaused': ({ paused }) => updateSettings({ trackingPaused: paused }),
     'vault.setup': ({ masterPassword }) => vault.setup(masterPassword),
     'vault.unlock': ({ masterPassword }) => vault.unlock(masterPassword),
     'vault.lock': () => vault.lock('manual'),

@@ -46,7 +46,7 @@ export function SegmentedControl<T extends string | number>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex flex-wrap gap-1 rounded-sm bg-surface-2 p-1"
+      className="inline-flex w-fit max-w-full flex-wrap gap-1 rounded-sm bg-surface-2 p-1"
     >
       {options.map((o, i) => {
         const selected = i === current;

@@ -35,7 +35,10 @@ interface SessionApi {
    */
   recoveryKey: PendingRecoveryKey | null;
   showRecoveryKey: (k: PendingRecoveryKey) => void;
+  /** D8 confirmed: drop the key; the guard leaves D8 for `returnTo`. */
   clearRecoveryKey: () => void;
+  /** Where D8 returns after confirmation (`#/` from setup, `#/recovery` from regenerate). */
+  recoveryReturnTo: string | null;
   /** Adopt a state returned by an action (login, unlock…) without waiting for the broadcast. */
   setState: (s: SessionState) => void;
   refresh: () => Promise<void>;
@@ -48,6 +51,7 @@ const SessionContext = createContext<SessionApi | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setRaw] = useState<SessionState | null>(null);
   const [recoveryKey, setRecoveryKey] = useState<PendingRecoveryKey | null>(null);
+  const [recoveryReturnTo, setRecoveryReturnTo] = useState<string | null>(null);
   const toast = useToast();
   const prev = useRef<SessionState | null>(null);
   const signOutExpected = useRef(false);
@@ -86,9 +90,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       state,
       recoveryKey,
-      showRecoveryKey: setRecoveryKey,
+      recoveryReturnTo,
+      showRecoveryKey: (k: PendingRecoveryKey) => {
+        setRecoveryReturnTo(null);
+        setRecoveryKey(k);
+      },
       clearRecoveryKey: () => {
-        setRecoveryKey(null);
+        setRecoveryKey((cur) => {
+          setRecoveryReturnTo(cur?.from === 'regenerate' ? '/recovery' : '/');
+          return null;
+        });
       },
       setState: adopt,
       refresh,
@@ -96,7 +107,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         signOutExpected.current = true;
       },
     }),
-    [state, recoveryKey, adopt, refresh],
+    [state, recoveryKey, recoveryReturnTo, adopt, refresh],
   );
   return <SessionContext.Provider value={api}>{children}</SessionContext.Provider>;
 }

@@ -74,6 +74,7 @@ export function resolveRedirect(
   path: string,
   search: string,
   pendingRecoveryKey = false,
+  recoveryReturnTo: string | null = null,
 ): Redirect | null {
   const view = viewOf(state);
   // A pending one-time key pins the user to D8 until it is confirmed.
@@ -87,7 +88,10 @@ export function resolveRedirect(
   const params = new URLSearchParams(search);
   const route = ROUTE_ACCESS.find((r) => r.pattern.test(path));
 
-  if (path === '/recovery-key' && !pendingRecoveryKey) return { to: STATE_HOME[view] };
+  if (path === '/recovery-key' && !pendingRecoveryKey) {
+    const back = view === 'unlocked' ? safeNext(recoveryReturnTo) : null;
+    return { to: back ?? STATE_HOME[view] };
+  }
 
   if (route?.allow.includes(view) === true) return null;
 
