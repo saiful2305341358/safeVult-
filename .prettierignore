@@ -12,3 +12,6 @@ skills-lock.json
 
 # Markdown specs are hand-formatted (tables, wrapping); Prettier formats code only
 **/*.md
+
+# Generated from the pinned Open Cookie Database CSV (npm run cookie-db)
+**/cookie-db.generated.json

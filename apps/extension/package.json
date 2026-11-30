@@ -9,7 +9,8 @@
     "build": "wxt build",
     "prepare:types": "wxt prepare",
     "typecheck": "wxt prepare && tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "cookie-db": "tsx scripts/build-cookie-db.ts"
   },
   "dependencies": {
     "@securevault/crypto": "0.1.0",

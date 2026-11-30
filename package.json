@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "SecureVault — browser-based password manager and cookie privacy tracker (capstone).",
+  "description": "SecureVault \u2014 browser-based password manager and cookie privacy tracker (capstone).",
   "license": "MIT",
   "workspaces": [
     "packages/*",
@@ -20,6 +20,7 @@
     "dev:api": "npm -w @securevault/api run dev",
     "dev:ext": "npm -w @securevault/extension run dev",
     "build:ext": "npm -w @securevault/extension run build",
+    "cookie-db": "npm -w @securevault/extension run cookie-db",
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "npm run typecheck --workspaces && tsc --noEmit -p tsconfig.json",
