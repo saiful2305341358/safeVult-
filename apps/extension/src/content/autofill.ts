@@ -92,13 +92,13 @@ export function startAutofill(deps: AutofillDeps): AutofillController {
   function clearCurrent(): void {
     for (const off of focusCleanups.splice(0)) off();
     widgets.hideChip();
-    widgets.hideChooser?.();
-    widgets.hideLockedHint?.();
+    widgets.hideChooser();
+    widgets.hideLockedHint();
     current = null;
   }
 
   async function fill(c: Current, itemId: string): Promise<void> {
-    widgets.hideChooser?.();
+    widgets.hideChooser();
     let result: { username: boolean; password: boolean };
     try {
       // TRD §10.4: the credentials are only ever an argument — no variable keeps the password.
@@ -135,7 +135,7 @@ export function startAutofill(deps: AutofillDeps): AutofillController {
   }
 
   function openChooser(c: Current): void {
-    if (c.filled || widgets.showChooser === undefined) return;
+    if (c.filled) return;
     widgets.showChooser(c.anchor, c.accounts, (id) => {
       void fill(c, id);
     });
@@ -160,15 +160,17 @@ export function startAutofill(deps: AutofillDeps): AutofillController {
 
   function present(c: Current): void {
     if (c.state === 'locked') {
-      if (lockedHintShown || widgets.showLockedHint === undefined) return;
+      if (lockedHintShown) return;
       lockedHintShown = true; // AppFlow C3: once per page load.
       const target = c.detection.kind === 'login' ? c.detection.password : c.anchor;
       widgets.showLockedHint(target, {
         onActivate: () => {
-          widgets.hideLockedHint?.();
+          widgets.hideLockedHint();
           void send('ui.openDashboard', { route: '/unlock' }).catch(() => undefined);
         },
-        onDismiss: () => widgets.hideLockedHint?.(),
+        onDismiss: () => {
+          widgets.hideLockedHint();
+        },
       });
       return;
     }
@@ -180,7 +182,7 @@ export function startAutofill(deps: AutofillDeps): AutofillController {
       onDismiss: () => {
         dismissed = true; // AppFlow C1: × hides the chip for this page.
         widgets.hideChip();
-        widgets.hideChooser?.();
+        widgets.hideChooser();
       },
     });
     watchFocus(c);

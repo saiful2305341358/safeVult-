@@ -1,11 +1,12 @@
-// Content script (TRD §5.1, §10). Top frame only, isolated world. Placeholder until plan
-// steps 3.22–3.26 add form detection, autofill, and the save banner. Logs nothing.
+// Content script (TRD §5.1, §10). Top frame only, isolated world. Logs nothing.
+import { startContent } from '../src/content/index.js';
+
 export default defineContentScript({
   matches: ['http://*/*', 'https://*/*'],
   runAt: 'document_idle',
   allFrames: false,
   world: 'ISOLATED',
-  main() {
-    // Intentionally empty in the skeleton.
+  main(ctx) {
+    void startContent(ctx).catch(() => undefined);
   },
 });

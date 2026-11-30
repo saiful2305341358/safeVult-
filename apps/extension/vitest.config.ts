@@ -12,5 +12,7 @@ export default defineProject({
     // Builds the extension once so test/manifest.test.ts can read .output/chrome-mv3.
     globalSetup: ['test/global-setup.ts'],
     setupFiles: ['test/setup.ts'],
+    // Load the real content-widget CSS (imported with `?inline`) so tests see what ships.
+    css: { include: [/src\/content\/ui\/content\.css/] },
   },
 });

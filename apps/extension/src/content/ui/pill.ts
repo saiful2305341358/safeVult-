@@ -2,6 +2,7 @@
  * In-field pill (UI §8): 24 px tall, anchored inside the right edge of a page input, kept in place
  * on scroll/resize with rAF. Used by the fill chip (C1) and the locked hint (C3).
  */
+import { fieldRect, follow, keepFocus } from './anchor.js';
 import { icon, type ICONS } from './icons.js';
 
 export const PILL_HEIGHT = 24;
@@ -21,13 +22,6 @@ export interface Pill {
   /** Re-read the field position now (tests; scroll/resize do this via rAF). */
   reposition: () => void;
   destroy: () => void;
-}
-
-/** Keep the page field focused when the user clicks one of our buttons. */
-function keepFocus(button: HTMLElement): void {
-  button.addEventListener('mousedown', (e) => {
-    e.preventDefault();
-  });
 }
 
 export function createPill(
@@ -71,36 +65,20 @@ export function createPill(
   container.append(element);
 
   const reposition = (): void => {
-    const r = field.getBoundingClientRect();
-    if (!field.isConnected || r.width === 0 || r.height === 0) {
-      element.hidden = true;
-      return;
-    }
-    element.hidden = false;
+    const r = fieldRect(field);
+    element.hidden = r === null;
+    if (r === null) return;
     const viewportWidth = doc.documentElement.clientWidth || win.innerWidth;
     element.style.top = `${String(Math.round(r.top + (r.height - PILL_HEIGHT) / 2))}px`;
     element.style.right = `${String(Math.max(0, Math.round(viewportWidth - r.right + INSET)))}px`;
   };
-
-  let frame: number | null = null;
-  const schedule = (): void => {
-    if (frame !== null) return;
-    frame = win.requestAnimationFrame(() => {
-      frame = null;
-      reposition();
-    });
-  };
-  win.addEventListener('scroll', schedule, { capture: true, passive: true });
-  win.addEventListener('resize', schedule, { passive: true });
-  reposition();
+  const unfollow = follow(win, reposition);
 
   return {
     element,
     reposition,
     destroy: () => {
-      win.removeEventListener('scroll', schedule, { capture: true });
-      win.removeEventListener('resize', schedule);
-      if (frame !== null) win.cancelAnimationFrame(frame);
+      unfollow();
       element.remove();
     },
   };

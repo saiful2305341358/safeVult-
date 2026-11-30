@@ -1,0 +1,158 @@
+/*
+ * SecureVault in-page widgets (UI Spec §8). Loaded as a string into a closed shadow root
+ * (no web_accessible_resources): page styles can't reach in and these rules can't leak out.
+ * Tokens are re-declared from src/ui/theme/tokens.css (test/content/content-css.test.ts keeps them
+ * in sync); sizes are px because the page's rem is unknown. Follows prefers-color-scheme only.
+ */
+:host {
+  --color-surface-raised: #ffffff;
+  --color-surface-2: #f1f5f9;
+  --color-border: #e2e8f0;
+  --color-text: #0f172a;
+  --color-text-muted: #475569;
+  --color-text-subtle: #64748b;
+  --color-accent: #0f766e;
+  --color-accent-soft: #ccfbf1;
+  --color-warning: #b45309;
+  --color-warning-soft: #fef3c7;
+  --color-focus-ring: #0f766e;
+  --elevation-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --radius-md: 10px;
+  --radius-full: 9999px;
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    'Noto Sans', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :host {
+    --color-surface-raised: #1e293b;
+    --color-surface-2: #1e293b;
+    --color-border: #1f2937;
+    --color-text: #f1f5f9;
+    --color-text-muted: #cbd5e1;
+    --color-text-subtle: #94a3b8;
+    --color-accent: #2dd4bf;
+    --color-accent-soft: #134e4a;
+    --color-warning: #fbbf24;
+    --color-warning-soft: #78350f;
+    --color-focus-ring: #2dd4bf;
+    --elevation-md: 0 4px 12px rgba(0, 0, 0, 0.5);
+  }
+}
+
+.sv-pill,
+.sv-chooser {
+  position: fixed;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  margin: 0;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+.sv-pill *,
+.sv-chooser * {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+
+button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+/* C1 fill chip / C3 locked hint: 24 px pill inside the field's right edge. */
+.sv-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  border-radius: var(--radius-full);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.sv-pill--fill {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+.sv-pill--locked {
+  background: var(--color-warning-soft);
+  color: var(--color-warning);
+}
+.sv-pill__main {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 4px 0 8px;
+  border-radius: var(--radius-full);
+}
+.sv-pill__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  opacity: 0.8;
+}
+.sv-pill__close:hover {
+  opacity: 1;
+}
+
+/* C2 chooser: 4 px under the field, ≥ 260 px wide, 40 px rows, 5 rows then scroll. */
+.sv-chooser {
+  overflow: hidden;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-md);
+}
+.sv-chooser__header {
+  padding: 8px 12px 4px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--color-text-subtle);
+}
+.sv-chooser__list {
+  max-height: 200px;
+  margin: 0;
+  padding: 0 0 4px;
+  overflow-y: auto;
+  list-style: none;
+}
+.sv-chooser__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+  color: var(--color-text);
+}
+.sv-chooser__row svg {
+  flex: none;
+  color: var(--color-accent);
+}
+.sv-chooser__row--active {
+  background: var(--color-surface-2);
+  /* Dark surface-2 equals surface-raised: the accent bar keeps the active row visible. */
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+.sv-chooser__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
