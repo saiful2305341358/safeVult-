@@ -25,3 +25,4 @@ export * from './Tabs.js';
 export * from './TextInput.js';
 export * from './Toast.js';
 export * from './Toggle.js';
+export * from './RowMenu.js';
