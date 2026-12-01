@@ -6,6 +6,7 @@ import { resolveApiBaseUrl } from './scripts/api-base-url.js';
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
   vite: () => ({
+    server: { perEnvironmentStartEndDuringDev: true },
     plugins: [tailwindcss()],
   }),
   manifest: () => {

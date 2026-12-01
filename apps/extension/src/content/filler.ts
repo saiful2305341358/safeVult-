@@ -7,10 +7,9 @@
 export const HIGHLIGHT_OUTLINE = '2px solid #0f766e';
 export const HIGHLIGHT_MS = 2000;
 
-const valueDescriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
-
 /** Set `value` like a user would, so frameworks that track the native setter update state. */
 export function setNativeValue(el: HTMLInputElement, value: string): void {
+  const valueDescriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
   if (valueDescriptor?.set === undefined) el.value = value;
   else valueDescriptor.set.call(el, value);
   el.dispatchEvent(new Event('input', { bubbles: true }));
