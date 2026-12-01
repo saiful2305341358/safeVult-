@@ -16,6 +16,12 @@ export default defineConfig({
       exclude: ['**/*.d.ts', '**/*.generated.*'],
       reporter: ['text', 'html'],
       reportsDirectory: 'coverage',
+      // TRD §14 coverage gates (lines); `npm run test:coverage` fails below them.
+      thresholds: {
+        'packages/crypto/src/**': { lines: 90 },
+        'apps/api/src/**': { lines: 80 },
+        'apps/extension/src/background/**': { lines: 70 },
+      },
     },
   },
 });
