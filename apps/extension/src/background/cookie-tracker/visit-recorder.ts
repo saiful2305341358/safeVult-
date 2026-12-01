@@ -17,6 +17,16 @@ const tabEntrySchema = z
     origin: z.string(),
     hosts: z.array(z.string()),
     committedAt: z.number(),
+    /** The committed top-level document (Chrome `documentId`), when the browser reports it. */
+    documentId: z.string().optional(),
+    /**
+     * Hosts from a top-frame document whose commit hasn't been seen yet: Chrome may dispatch a
+     * subresource's `webRequest.onCompleted` before `webNavigation.onCommitted` (D-24).
+     */
+    early: z
+      .object({ documentId: z.string(), hosts: z.array(z.string()) })
+      .strict()
+      .optional(),
   })
   .strict();
 export type TabEntry = z.infer<typeof tabEntrySchema>;
@@ -73,7 +83,12 @@ export async function snapshotCookies(
 
 export interface VisitRecorder {
   onCommitted(d: Browser.webNavigation.WebNavigationTransitionCallbackDetails): Promise<void>;
-  onRequestCompleted(d: { tabId: number; url: string }): Promise<void>;
+  onRequestCompleted(d: {
+    tabId: number;
+    url: string;
+    documentId?: string;
+    parentDocumentId?: string;
+  }): Promise<void>;
   onNavigationCompleted(d: Browser.webNavigation.WebNavigationFramedCallbackDetails): void;
   onTabRemoved(tabId: number): Promise<void>;
   /** Immediately snapshot a tab (debounce target; exported for tests). */
@@ -87,7 +102,7 @@ export function createVisitRecorder(now: () => number = Date.now): VisitRecorder
     timers.delete(tabId);
     if ((await getSettings()).trackingPaused) return;
     const entry = (await readTabs())[String(tabId)];
-    if (entry === undefined) return;
+    if (entry === undefined || entry.site === '') return; // nothing committed yet
     const { cookies, thirdPartySites } = await snapshotCookies(entry.site, entry.hosts);
     await upsertVisit({
       site: entry.site,
@@ -109,11 +124,18 @@ export function createVisitRecorder(now: () => number = Date.now): VisitRecorder
           Reflect.deleteProperty(tabs, String(d.tabId));
           return;
         }
+        const prev = tabs[String(d.tabId)];
+        // Requests of this document that completed before its commit event arrived (D-24).
+        const early =
+          prev?.early !== undefined && prev.early.documentId === d.documentId
+            ? prev.early.hosts
+            : [];
         tabs[String(d.tabId)] = {
           site: siteOf(u.hostname),
           origin: u.origin,
-          hosts: [],
+          hosts: [...early],
           committedAt: at,
+          documentId: d.documentId,
         };
       });
     },
@@ -121,15 +143,37 @@ export function createVisitRecorder(now: () => number = Date.now): VisitRecorder
     onRequestCompleted(d) {
       if (d.tabId < 0 || !isHttp(d.url)) return Promise.resolve();
       const host = new URL(d.url).hostname.toLowerCase();
-      return updateTabs((tabs) => {
-        const t = tabs[String(d.tabId)];
-        if (
-          t === undefined ||
-          t.hosts.includes(host) ||
-          t.hosts.length >= COOKIE_TRACKER.maxHostsPerTab
-        )
+      const add = (list: string[]): void => {
+        if (!list.includes(host) && list.length < COOKIE_TRACKER.maxHostsPerTab) list.push(host);
+      };
+      return updateTabs(async (tabs) => {
+        const key = String(d.tabId);
+        const t = tabs[key];
+        // A request from a top-level document (no parent document) other than the committed one:
+        // the next page, whose commit event hasn't arrived yet (Chrome then even reports a
+        // provisional frameId), or a late request of the previous page. Buffer it under its
+        // document; `onCommitted` adopts the buffer only for the matching document. Requests from
+        // iframes carry their parent's id and count for the tab's page as before.
+        const topLevel = d.parentDocumentId === undefined || d.parentDocumentId === '';
+        if (d.documentId !== undefined && topLevel && t?.documentId !== d.documentId) {
+          if (t === undefined) {
+            if ((await getSettings()).trackingPaused) return;
+            tabs[key] = {
+              site: '',
+              origin: '',
+              hosts: [],
+              committedAt: 0,
+              early: { documentId: d.documentId, hosts: [host] },
+            };
+            return;
+          }
+          if (t.early?.documentId !== d.documentId)
+            t.early = { documentId: d.documentId, hosts: [] };
+          add(t.early.hosts);
           return;
-        t.hosts.push(host);
+        }
+        if (t === undefined || t.site === '') return;
+        add(t.hosts);
       });
     },
 

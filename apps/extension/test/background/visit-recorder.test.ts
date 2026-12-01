@@ -141,6 +141,77 @@ describe('recording', () => {
     expect((await tabs())?.['7']).toMatchObject({ site: 'localhost', hosts: ['127.0.0.1'] });
   });
 
+  describe('documentId attribution (D-24: Chrome may dispatch a subresource before its commit)', () => {
+    const commitDoc = (tabId: number, url: string, documentId: string) =>
+      createdRecorder.onCommitted({ tabId, url, frameId: 0, documentId } as never);
+    const req = (tabId: number, url: string, documentId: string, parentDocumentId?: string) =>
+      createdRecorder.onRequestCompleted({
+        tabId,
+        url,
+        documentId,
+        ...(parentDocumentId === undefined ? {} : { parentDocumentId }),
+      });
+    let createdRecorder: ReturnType<typeof createVisitRecorder>;
+    beforeEach(() => {
+      createdRecorder = createVisitRecorder();
+    });
+
+    it("the new page's pixel completing BEFORE its commit is kept (reload of the same page)", async () => {
+      await commitDoc(7, 'http://localhost:5174/', 'doc-1');
+      await req(7, 'http://127.0.0.1:5175/pixel.png', 'doc-1');
+      // Reload: pixel of doc-2 arrives first, then doc-2's commit.
+      await req(7, 'http://127.0.0.1:5175/pixel.png', 'doc-2');
+      await commitDoc(7, 'http://localhost:5174/', 'doc-2');
+      await settle();
+      expect((await tabs())?.['7']).toMatchObject({ documentId: 'doc-2', hosts: ['127.0.0.1'] });
+    });
+
+    it('as Chrome reports it: provisional frameId, empty parentDocumentId → still kept', async () => {
+      await commitDoc(7, 'http://localhost:5174/', 'doc-1');
+      await createdRecorder.onRequestCompleted({
+        tabId: 7,
+        url: 'http://127.0.0.1:5175/pixel.png',
+        documentId: 'doc-2',
+        parentDocumentId: '',
+      });
+      await commitDoc(7, 'http://localhost:5174/', 'doc-2');
+      await settle();
+      expect((await tabs())?.['7']).toMatchObject({ documentId: 'doc-2', hosts: ['127.0.0.1'] });
+    });
+
+    it('first page in a fresh tab: an early request is kept once the commit arrives', async () => {
+      await req(9, 'https://cdn.example.net/a.js', 'doc-a');
+      await commitDoc(9, 'https://example.com/', 'doc-a');
+      await settle();
+      expect((await tabs())?.['9']).toMatchObject({
+        site: 'example.com',
+        hosts: ['cdn.example.net'],
+      });
+    });
+
+    it("a late request of the previous page doesn't count for the new page", async () => {
+      await commitDoc(7, 'https://a.example/', 'doc-1');
+      await commitDoc(7, 'https://b.example/', 'doc-2');
+      await req(7, 'https://tracker.example.org/late.gif', 'doc-1');
+      await settle();
+      expect((await tabs())?.['7']).toMatchObject({ site: 'b.example', hosts: [] });
+    });
+
+    it('sub-frame requests still count for the tab page', async () => {
+      await commitDoc(7, 'https://a.example/', 'doc-1');
+      await req(7, 'https://ads.example.net/frame.js', 'frame-doc', 'doc-1');
+      await settle();
+      expect((await tabs())?.['7']).toMatchObject({ hosts: ['ads.example.net'] });
+    });
+
+    it('an early request with nothing committed yet is not snapshotted as a visit', async () => {
+      await req(11, 'https://cdn.example.net/a.js', 'doc-x');
+      await createdRecorder.snapshot(11);
+      await settle();
+      expect(await history()).toBeUndefined();
+    });
+  });
+
   it('asks for partitioned cookies under https://{site}; survives when unsupported', async () => {
     cookieOptions.partitionKeyThrows = true;
     jarCookie('a', 'example.com');

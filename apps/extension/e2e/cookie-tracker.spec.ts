@@ -27,19 +27,6 @@ async function historySites(worker: Worker): Promise<string[]> {
   }, HISTORY_KEY);
 }
 
-/** `visitCount` of one recorded site (0 if absent). */
-async function visits(worker: Worker, site: string): Promise<number> {
-  return worker.evaluate(
-    async ({ key, site: s }) => {
-      const { chrome } = globalThis as unknown as { chrome: WorkerChrome };
-      const h = (await chrome.storage.local.get(key))[key] as
-        Record<string, { visitCount: number }> | undefined;
-      return h?.[s]?.visitCount ?? 0;
-    },
-    { key: HISTORY_KEY, site },
-  );
-}
-
 /**
  * Open popup.html the way the toolbar popup sees the browser: the page under test stays the
  * active tab of the last-focused window, so the popup is opened in a new UNFOCUSED window.
@@ -82,15 +69,10 @@ test('cookie tracker: popup report, history, pause, clear, restricted pages', as
   const site = await context.newPage();
 
   await test.step('visit: 2 first-party cookies set + an image from 127.0.0.1 → recorded', async () => {
-    // Chrome can drop webRequest events in the first moments after an extension is installed
-    // (seen when this spec runs first in a fresh browser). Users install once, so warm up the
-    // same way: first visit, then a reload; assert once the recorder has counted both.
     await site.goto(`${FIXTURE_ORIGIN}/cookies.html`);
     await expect
       .poll(() => historySites(serviceWorker), { timeout: 15_000 })
       .toEqual(['localhost']);
-    await site.reload();
-    await expect.poll(() => visits(serviceWorker, 'localhost'), { timeout: 15_000 }).toBe(2);
   });
 
   await test.step('P1 This site: 3 cookies, correct party and categories', async () => {

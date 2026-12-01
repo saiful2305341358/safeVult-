@@ -104,6 +104,24 @@ test('security negatives', async ({ context, dashboardUrl, extensionId }) => {
     expect(['no runtime', 'threw']).toContain(reachable);
   });
 
+  await test.step('content script cannot read storage.local (auth token, history; D-23)', async () => {
+    await page.goto(`${FIXTURE_ORIGIN}/login.html`);
+    await expectShadowButton(page, 'Fill with SecureVault');
+    const outcome = await inContentScript(
+      page,
+      extensionId,
+      `chrome.storage.local.get(null).then(
+         (v) => 'read ' + Object.keys(v).length + ' keys',
+         (e) => 'threw: ' + e.message,
+       )`,
+    );
+    test.info().annotations.push({
+      type: 'storage.local from content script',
+      description: String(outcome),
+    });
+    expect(String(outcome)).toMatch(/^threw: /);
+  });
+
   await test.step('content script cannot read storage.session (DEK lives there)', async () => {
     await page.goto(`${FIXTURE_ORIGIN}/login.html`);
     await expectShadowButton(page, 'Fill with SecureVault');

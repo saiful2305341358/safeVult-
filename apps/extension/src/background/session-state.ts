@@ -15,15 +15,19 @@ import {
 } from './storage.js';
 
 /**
- * SECURITY: TRD §5.3, §12.3 — content scripts must not be able to read `storage.session`
- * (DEK, pending captures). TRUSTED_CONTEXTS is also Chrome's default; setting it explicitly
- * guards against a future default change. Failure (an API not present) leaves the default.
+ * SECURITY: TRD §5.3, §12.3–12.4 (D-23) — content scripts must not read extension storage:
+ * `storage.session` holds the DEK and pending captures, `storage.local` the auth token and the
+ * cookie history. The content script never uses `chrome.storage` (it only sends messages), so
+ * both areas are limited to trusted contexts (service worker, popup, dashboard). `session` is
+ * already Chrome's default; `local` is not. Failure (API not present) leaves the default.
  */
-export async function restrictSessionStorage(): Promise<void> {
-  try {
-    await browser.storage.session.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
-  } catch {
-    // Older browsers without setAccessLevel already default to trusted contexts only.
+export async function restrictStorageAccess(): Promise<void> {
+  for (const area of [browser.storage.session, browser.storage.local]) {
+    try {
+      await area.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' });
+    } catch {
+      // Not supported for this area in this browser: keep the default.
+    }
   }
 }
 

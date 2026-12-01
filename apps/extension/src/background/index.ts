@@ -14,7 +14,7 @@ import { pruneHistory } from './cookie-tracker/history-store.js';
 import { createVisitRecorder } from './cookie-tracker/visit-recorder.js';
 import { createMessageListener, createRouter, type Handlers } from './router.js';
 import { createRecoveryService, type RecoveryService } from './recovery-service.js';
-import { restrictSessionStorage } from './session-state.js';
+import { restrictStorageAccess } from './session-state.js';
 import { uiHandlers } from './ui-service.js';
 import { createVaultService, type VaultService } from './vault-service.js';
 import { getSettings, updateSettings } from './settings-store.js';
@@ -123,7 +123,7 @@ export function startBackground(options: BackgroundOptions = {}): Services {
     void services.capture.forgetTab(tabId);
   });
   // Then async startup work.
-  void restrictSessionStorage();
+  void restrictStorageAccess();
   void ensureVaultAlarms();
   // History prune: every 24 h and once at startup (TRD §5.4).
   void browser.alarms.create(ALARMS.historyPrune, { periodInMinutes: 24 * 60 });

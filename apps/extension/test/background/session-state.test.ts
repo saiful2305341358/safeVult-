@@ -9,7 +9,7 @@ import {
   broadcastSessionState,
   computeSessionState,
   publishSessionState,
-  restrictSessionStorage,
+  restrictStorageAccess,
   setLockReason,
 } from '../../src/background/session-state.js';
 import {
@@ -235,15 +235,29 @@ describe('session.changed broadcast', () => {
 });
 
 describe('startup', () => {
-  it('sets storage.session access level to TRUSTED_CONTEXTS at startup', () => {
-    const spy = vi.spyOn(browser.storage.session, 'setAccessLevel').mockResolvedValue(undefined);
+  it('limits storage.session AND storage.local to TRUSTED_CONTEXTS at startup (D-23)', async () => {
+    const session = vi
+      .spyOn(browser.storage.session, 'setAccessLevel')
+      .mockResolvedValue(undefined);
+    const local = vi.spyOn(browser.storage.local, 'setAccessLevel').mockResolvedValue(undefined);
     startBackground();
-    expect(spy).toHaveBeenCalledWith({ accessLevel: 'TRUSTED_CONTEXTS' });
+    await vi.waitFor(() => {
+      expect(local).toHaveBeenCalledWith({ accessLevel: 'TRUSTED_CONTEXTS' });
+    });
+    expect(session).toHaveBeenCalledWith({ accessLevel: 'TRUSTED_CONTEXTS' });
+  });
+
+  it('local is still restricted when the session call fails', async () => {
+    vi.spyOn(browser.storage.session, 'setAccessLevel').mockRejectedValue(new Error('x'));
+    const local = vi.spyOn(browser.storage.local, 'setAccessLevel').mockResolvedValue(undefined);
+    await restrictStorageAccess();
+    expect(local).toHaveBeenCalledWith({ accessLevel: 'TRUSTED_CONTEXTS' });
   });
 
   it('a failing setAccessLevel does not break startup', async () => {
     vi.spyOn(browser.storage.session, 'setAccessLevel').mockRejectedValue(new Error('unsupported'));
-    await expect(restrictSessionStorage()).resolves.toBeUndefined();
+    vi.spyOn(browser.storage.local, 'setAccessLevel').mockRejectedValue(new Error('unsupported'));
+    await expect(restrictStorageAccess()).resolves.toBeUndefined();
     expect(() => {
       startBackground();
     }).not.toThrow();

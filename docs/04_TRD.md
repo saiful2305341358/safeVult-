@@ -313,7 +313,7 @@ No `web_accessible_resources`, no `externally_connectable`, no `scripting` permi
 | Access to all sites | Fill passwords on any site you save and read cookies for any site you visit — the same access every password manager extension needs. |
 
 ### 5.3 Storage map
-`chrome.storage.session` access level is set to `TRUSTED_CONTEXTS` at startup (content scripts cannot read it).
+`chrome.storage.session` and `chrome.storage.local` access levels are set to `TRUSTED_CONTEXTS` at startup (content scripts can read neither; D-23).
 
 | Area | Key | Shape | Notes |
 |---|---|---|---|
@@ -323,7 +323,7 @@ No `web_accessible_resources`, no `externally_connectable`, no `scripting` permi
 | local | `sv.recoveryConfirmed.v1` | `Record<userId, boolean>` | D8 checkbox state |
 | session | `sv.vault.v1` | `{ userId, dekB64, unlockedAt, lastActivityAt }` | present ⇔ unlocked |
 | session | `sv.vaultCache.v1` | `{ items: VaultItemDTO[], index: {id, origin, username}[], fetchedAt }` | ciphertext + decrypted origin/username only |
-| session | `sv.tabs.v1` | `Record<tabId, { site, origin, hosts: string[], committedAt }>` | cookie tracker scratch |
+| session | `sv.tabs.v1` | `Record<tabId, { site, origin, hosts: string[], committedAt, documentId?, early?: { documentId, hosts } }>` | cookie tracker scratch (`early`: hosts of a document whose commit hasn't arrived yet, D-24) |
 | session | `sv.capture.v1` | `Record<tabId, PendingCapture>` | ≤ 120 s; contains plaintext password in session memory only |
 | session | `sv.lock.v1` | `{ reason: 'idle'\|'manual'\|'signed_out'\|null }` | last lock/sign-out reason, so `SessionState.lockReason` survives a service-worker restart; `null` = locked since sign-in; **absent** while signed in and locked ⇒ `browser_restart` |
 | page `localStorage` | `sv.theme` | `'light'\|'dark'` | pre-paint theme cache only |
@@ -566,8 +566,8 @@ Triggers (deduplicated within 1 s): `submit` on a form containing a password fie
 - Cookie domain normalization: strip leading `.`, lower-case. `party = site(cookieDomain) === pageSite ? 'first' : 'third'`.
 
 ### 11.2 Recording algorithm
-1. `webNavigation.onCommitted` (frameId 0, http/https, not paused) → `sv.tabs.v1[tabId] = { site, origin, hosts: [], committedAt }`.
-2. `webRequest.onCompleted` (`urls: ['<all_urls>']`, no `extraInfoSpec`, tabId ≥ 0) → add `new URL(details.url).hostname` to `hosts` (dedupe; cap 200).
+1. `webNavigation.onCommitted` (frameId 0, http/https, not paused) → `sv.tabs.v1[tabId] = { site, origin, hosts: early hosts of this documentId or [], committedAt, documentId }`.
+2. `webRequest.onCompleted` (`urls: ['<all_urls>']`, no `extraInfoSpec`, tabId ≥ 0) → add `new URL(details.url).hostname` to `hosts` (dedupe; cap 200). A request from a top-level document (`documentId` set, no `parentDocumentId`) that isn't the committed one goes to `early` under its `documentId` instead (D-24): Chrome can dispatch it before that document's `onCommitted`.
 3. `webNavigation.onCompleted` (frameId 0) → debounce 2 s per tab → snapshot:
    - `domains = { site } ∪ { site(h) for h in hosts }` (cap 50 third-party sites).
    - For each domain `d`: `cookies.getAll({ domain: d })` and `cookies.getAll({ domain: d, partitionKey: { topLevelSite: 'https://' + site } })` (wrap the second in try/catch).
@@ -707,3 +707,5 @@ Coverage gates: crypto ≥ 90 % lines, API ≥ 80 %, extension background ≥ 70
 | D-20 | 2026-11-30 | Autofill is **user-initiated**: an exact-origin match shows a "Fill with SecureVault" chip (and the chooser on field focus); nothing fills on page load. PRD F9/US-13/§6 latency, AppFlow C1, §10.3, UI §8, plan 3.24/4.3/4.9 updated | User decision D-A (2026-11-30): the submitted proposal (FR-05, §3.1) says autofill happens only when initiated by the user and evaluators grade against it; all other autofill safeguards (exact origin, top frame, visible fields, no signup forms) unchanged |
 | D-21 | 2026-12-01 | Accessibility pass (plan 4.10): chooser active row adds a 1 px inset accent ring to the surface-2 tint (UI §8); controls keep their drawn sizes but get ≥ 24 px hit targets (Toggle/Checkbox wrapped with their text in one `<label>`, stand-alone links `min-h-[24px]`, range input 24 px tall); badge/chip pill sized in px (20 px / 12 px) so the popup's 14 px root can't shrink it below 11 px; card titles are `<h2>` styled `text-h3` | Dark `surface-2` = `surface-raised` made the keyboard-active row invisible; WCAG 2.2 2.5.8 target size and heading order (UI §9.7, §9.1) |
 | D-22 | 2026-12-01 | Permissions vs proposal NFR-05: the proposal lists `cookies`, `storage`, `activeTab` and host permissions; the manifest (§5.1) keeps `cookies`, `storage` and host access (`<all_urls>`), drops `activeTab`, and adds `tabs`, `webNavigation`, `webRequest`, `alarms` — each justified in §5.2 and shown to the user in D18 → Permissions. Still no `scripting`, `declarativeNetRequest`, `web_accessible_resources` or `externally_connectable` | `activeTab` grants access only for one tab after a toolbar click, but the save banner and fill chip run on every login page and the tracker records visits passively, which needs persistent host access; `tabs` gives the background the active tab's URL without a gesture (popup P1, capture per tab); `webNavigation` + `webRequest` record the visit and third-party hostnames (observation only, nothing blocked); `alarms` drive the idle lock and history pruning. Report wording: NFR-05 is met in intent — least privilege for the features in PRD §4, each permission justified |
+| D-23 | 2026-12-01 | Security review (plan 4.11): (1) the background also limits `storage.local` to `TRUSTED_CONTEXTS` at startup (it already did for `storage.session`); (2) zod runs `jitless` (`packages/shared/src/zod-config.ts`) | (1) `storage.local` holds the auth token and cookie history and Chrome lets content scripts read it by default; the content script never uses `chrome.storage`, so nothing breaks (E2E: content-script read now throws). (2) §12.13 no `eval`/`new Function`: zod otherwise probes `Function('')` (a CSP violation report in the extension) and compiles parsers with `new Function` on the API |
+| D-24 | 2026-12-01 | Cookie recorder attributes top-level requests by Chrome `documentId` (§11.2 steps 1–2, `sv.tabs.v1` gains optional `documentId` and `early`) | Found by the full E2E run during 4.11 and measured in Chromium: in ~3 % of reloads `webRequest.onCompleted` for a page's subresource is dispatched *before* that page's `webNavigation.onCommitted` (with a provisional `frameId`, earlier `timeStamp`, same `documentId`), so the commit reset dropped the third-party host. Buffering by `documentId` fixed it (200 reloads: 6 early events, 0 misses) and also stops late requests of the previous page counting for the new one |
