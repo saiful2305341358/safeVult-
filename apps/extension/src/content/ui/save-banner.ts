@@ -85,6 +85,7 @@ export function createCaptureUi(container: HTMLElement): CaptureUi {
       el.dataset.sv = 'save-banner';
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-labelledby', 'sv-banner-title');
+      el.setAttribute('aria-live', 'polite'); // UI §9.8: announced without moving focus
 
       const head = doc.createElement('div');
       head.className = 'sv-banner__head';

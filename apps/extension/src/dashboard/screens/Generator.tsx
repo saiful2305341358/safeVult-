@@ -47,7 +47,7 @@ export function GeneratorPanel({ onUse }: { onUse?: (pw: string) => void }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="rounded-md border border-border bg-surface-2 p-4">
+      <div className="border-b border-border pb-6">
         <p
           aria-label="Generated password"
           aria-live="polite"
@@ -102,7 +102,7 @@ export function GeneratorPanel({ onUse }: { onUse?: (pw: string) => void }) {
             onChange={(e) => {
               update({ ...opts, length: clampLength(Number(e.target.value)) });
             }}
-            className="flex-1 accent-primary"
+            className="h-[24px] flex-1 accent-primary"
           />
           <input
             type="number"

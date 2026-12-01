@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { cn } from '../cn.js';
 
 export interface ToggleProps {
@@ -9,13 +9,15 @@ export interface ToggleProps {
   className?: string;
 }
 
-/** 36×20 switch, label on the right (UI §6.4). */
+/**
+ * 36×20 switch, label on the right (UI §6.4). One `<label>` wraps switch and text so they share a
+ * single hit target at least 24 px tall (UI §9.7); a `<button>` is labelable, so clicking the text
+ * toggles it and names it.
+ */
 export function Toggle({ checked, onChange, label, disabled, className }: ToggleProps) {
-  const id = useId();
   return (
-    <div className={cn('inline-flex items-center gap-2', className)}>
+    <label className={cn('inline-flex min-h-[24px] cursor-pointer items-center gap-2', className)}>
       <button
-        id={id}
         type="button"
         role="switch"
         aria-checked={checked}
@@ -39,9 +41,7 @@ export function Toggle({ checked, onChange, label, disabled, className }: Toggle
           )}
         />
       </button>
-      <label htmlFor={id} className="cursor-pointer text-body text-text">
-        {label}
-      </label>
-    </div>
+      <span className="text-body text-text">{label}</span>
+    </label>
   );
 }

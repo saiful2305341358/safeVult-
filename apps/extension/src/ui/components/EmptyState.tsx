@@ -16,7 +16,7 @@ export function EmptyState({
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
       <Icon aria-hidden="true" strokeWidth={1.75} className="size-12 text-text-subtle" />
-      <h3 className="text-h3 text-text">{title}</h3>
+      <h2 className="text-h3 text-text">{title}</h2>
       {description !== undefined && (
         <p className="max-w-md text-body text-text-muted">{description}</p>
       )}

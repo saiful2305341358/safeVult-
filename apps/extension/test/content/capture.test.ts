@@ -247,6 +247,9 @@ describe('C4 banner', () => {
     expect(banner()).toHaveTextContent(MASKED_PASSWORD);
     expect(ui.innerHTML).not.toContain('pw-secret');
     expect(bannerButton('Save')).toBeEnabled();
+    // UI §9.8: dialog, announced politely without taking focus from the page.
+    expect(banner()).toHaveAttribute('role', 'dialog');
+    expect(banner()).toHaveAttribute('aria-live', 'polite');
   });
 
   it('Save → capture.decision save, busy while pending, "Saved ✓" for 1.5 s then closes', async () => {

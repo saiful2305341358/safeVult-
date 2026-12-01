@@ -13,7 +13,7 @@ import {
 } from '../../ui/components/index.js';
 import { COPY, messageFor } from '../errors.js';
 import { useSession } from '../session.js';
-import { AuthForm, linkClass, ScreenTitle } from './auth-forms.js';
+import { AuthForm, standaloneLinkClass, ScreenTitle } from './auth-forms.js';
 
 type Step = 1 | 2 | 3;
 
@@ -189,10 +189,10 @@ export function RecoverVault() {
           Lost both your Master Password and Recovery Key? Your vault can&apos;t be decrypted by
           anyone, including us.
         </p>
-        <Link to="/settings?delete=1" className={linkClass}>
+        <Link to="/settings?delete=1" className={standaloneLinkClass}>
           Delete account and start over
         </Link>
-        <Link to="/unlock" className={linkClass}>
+        <Link to="/unlock" className={standaloneLinkClass}>
           Back to unlock
         </Link>
       </div>

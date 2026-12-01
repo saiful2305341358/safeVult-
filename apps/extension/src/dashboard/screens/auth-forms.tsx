@@ -48,3 +48,5 @@ export function AuthForm({
 }
 
 export const linkClass = 'font-semibold text-link hover:underline';
+/** A link or link-styled button on its own line: ≥ 24 px tall hit target (UI §9.7). */
+export const standaloneLinkClass = `${linkClass} inline-flex min-h-[24px] items-center`;

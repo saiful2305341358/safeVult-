@@ -62,7 +62,7 @@ export function PopupApp() {
               type="button"
               aria-label={`Vault: ${chipState(session).replace('_', ' ')} — open dashboard`}
               onClick={() => void openDashboard()}
-              className="rounded-full"
+              className="inline-flex min-h-[24px] items-center rounded-full"
             >
               <VaultChip state={chipState(session)} />
             </button>

@@ -3,7 +3,10 @@ import { Lock, ShieldCheck, TriangleAlert, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '../cn.js';
 
-const pill = 'inline-flex h-5 items-center gap-1 rounded-full px-2 text-caption whitespace-nowrap';
+// px, not rem: UI §6.6 sizes (20 px tall, 12/16 caption) must not shrink under the popup's
+// 14 px root (below the 11 px legibility floor otherwise).
+const pill =
+  'inline-flex h-[20px] items-center gap-1 rounded-full px-2 text-[12px] leading-[16px] whitespace-nowrap';
 
 export const CATEGORY_LABEL: Record<CookieCategory, string> = {
   essential: 'Essential',

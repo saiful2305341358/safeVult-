@@ -72,7 +72,7 @@ export function Recovery() {
         <Card title="Forgot Master Password?">
           <div className="flex gap-3 text-body text-text-muted">
             <LifeBuoy aria-hidden="true" className="mt-0.5 size-5 shrink-0" strokeWidth={1.75} />
-            <p>
+            <p className="max-w-prose">
               When your vault is locked, choose &ldquo;Forgot Master Password?&rdquo; on the unlock
               screen. We email you a code; with the code and your Recovery Key you set a new Master
               Password. Your saved logins stay intact.

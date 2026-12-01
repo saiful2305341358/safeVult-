@@ -20,7 +20,7 @@ export function Card({ surface = 'dashboard', title, className, children, ...res
         className,
       )}
     >
-      {title !== undefined && <h3 className="mb-3 text-h3 text-text">{title}</h3>}
+      {title !== undefined && <h2 className="mb-3 text-h3 text-text">{title}</h2>}
       {children}
     </div>
   );

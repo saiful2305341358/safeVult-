@@ -6,7 +6,7 @@ import { cn } from '../../ui/cn.js';
 import { Alert, Button, PasswordInput } from '../../ui/components/index.js';
 import { COPY, messageFor } from '../errors.js';
 import { useSession } from '../session.js';
-import { AuthForm, linkClass, ScreenTitle } from './auth-forms.js';
+import { AuthForm, standaloneLinkClass, ScreenTitle } from './auth-forms.js';
 
 export const D9_NETWORK = "Can't reach the SecureVault server. Check your connection.";
 
@@ -86,10 +86,10 @@ export function Unlock() {
         </Button>
       </AuthForm>
       <div className="mt-6 flex flex-col items-center gap-2 text-body">
-        <Link to="/recover-vault" className={linkClass}>
+        <Link to="/recover-vault" className={standaloneLinkClass}>
           Forgot Master Password?
         </Link>
-        <button type="button" className={linkClass} onClick={() => void signOut()}>
+        <button type="button" className={standaloneLinkClass} onClick={() => void signOut()}>
           Sign out
         </button>
       </div>

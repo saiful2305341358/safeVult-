@@ -49,6 +49,7 @@ export function Register() {
           label="Email"
           type="email"
           autoComplete="email"
+          spellCheck={false}
           value={email}
           error={err.email}
           onChange={(ev) => {

@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import { send } from '../../lib/messaging.js';
 import { Button, PasswordInput, TextInput } from '../../ui/components/index.js';
 import { useSession } from '../session.js';
-import { AuthForm, linkClass, ScreenTitle } from './auth-forms.js';
+import { AuthForm, linkClass, standaloneLinkClass, ScreenTitle } from './auth-forms.js';
 import { useSubmit } from './use-submit.js';
 
 /** D4 Log in (AppFlow §5). */
@@ -50,6 +50,7 @@ export function Login() {
           label="Email"
           type="email"
           autoComplete="email"
+          spellCheck={false}
           value={email}
           error={err.email}
           onChange={(ev) => {
@@ -70,7 +71,7 @@ export function Login() {
         </Button>
       </AuthForm>
       <div className="mt-6 flex flex-col items-center gap-2 text-body text-text-muted">
-        <Link to="/forgot-password" className={linkClass}>
+        <Link to="/forgot-password" className={standaloneLinkClass}>
           Forgot account password?
         </Link>
         <p>

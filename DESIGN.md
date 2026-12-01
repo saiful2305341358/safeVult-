@@ -368,7 +368,7 @@ Toasts (bottom-right dashboard, bottom-center popup, max 2, 4 s / 6 s errors), i
 ### Security-specific
 - **Cipher block:** label + mono text on {colors.surface-2}, max-height 120 px, copy button top-right.
 - **Save banner (in page):** 360 px, top-right 16 px, shadow-lg, brand mark + title + username + masked password + [Save]/[Update] primary + [Not now] ghost.
-- **Account chooser:** under the field, ≥ 260 px wide, 40 px rows, header "Fill with SecureVault".
+- **Account chooser:** under the field, ≥ 260 px wide, 40 px rows, header "Fill with SecureVault"; active row = surface-2 + 1 px accent ring (D-21).
 - **Fill chip:** 24 px pill inside the username/password field's right edge, accent-soft, "Fill with SecureVault" — autofill is user-initiated (D-20).
 - **Locked hint:** 24 px pill inside the password field's right edge, warning-soft.
 - **Autofill highlight:** 2 px teal outline for 2 s.

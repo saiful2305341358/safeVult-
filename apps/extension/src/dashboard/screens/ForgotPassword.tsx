@@ -42,6 +42,7 @@ export function ForgotPassword() {
           label="Email"
           type="email"
           autoComplete="email"
+          spellCheck={false}
           value={email}
           error={error}
           onChange={(ev) => {

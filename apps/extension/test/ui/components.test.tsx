@@ -208,6 +208,27 @@ describe('StrengthMeter', () => {
 });
 
 describe('Toggle / Checkbox / SegmentedControl', () => {
+  it('label text and control share one hit target (UI §9.7): clicking the text toggles', async () => {
+    const onToggle = vi.fn();
+    const onCheck = vi.fn();
+    render(
+      <>
+        <Toggle checked={false} onChange={onToggle} label="Pause tracking" />
+        <Checkbox checked={false} onChange={onCheck} label="I saved it" />
+      </>,
+    );
+    await userEvent.click(screen.getByText('Pause tracking'));
+    expect(onToggle).toHaveBeenCalledWith(true);
+    await userEvent.click(screen.getByText('I saved it'));
+    expect(onCheck).toHaveBeenCalledWith(true);
+    expect(screen.getByRole('switch', { name: 'Pause tracking' }).closest('label')).toHaveClass(
+      'min-h-[24px]',
+    );
+    expect(screen.getByRole('checkbox', { name: 'I saved it' }).closest('label')).toHaveClass(
+      'min-h-[24px]',
+    );
+  });
+
   it('toggle is a switch with aria-checked and a label', async () => {
     const onChange = vi.fn();
     render(<Toggle checked={false} onChange={onChange} label="Tracking" />);

@@ -158,8 +158,8 @@ button:focus-visible {
 }
 .sv-chooser__row--active {
   background: var(--color-surface-2);
-  /* Dark surface-2 equals surface-raised: the accent bar keeps the active row visible. */
-  box-shadow: inset 3px 0 0 var(--color-accent);
+  /* Dark surface-2 equals surface-raised: a 1 px accent ring keeps the active row visible. */
+  box-shadow: inset 0 0 0 1px var(--color-accent);
 }
 .sv-chooser__name {
   overflow: hidden;

@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { cn } from '../cn.js';
 
 export interface CheckboxProps {
@@ -9,14 +9,15 @@ export interface CheckboxProps {
   disabled?: boolean;
 }
 
-/** 16 px checkbox, radius 4 px, checked = primary + white check (UI §6.4). */
+/**
+ * 16 px checkbox, radius 4 px, checked = primary + white check (UI §6.4). Box and text share one
+ * `<label>` hit target at least 24 px tall (UI §9.7).
+ */
 export function Checkbox({ checked, onChange, label, disabled }: CheckboxProps) {
-  const id = useId();
   return (
-    <div className="inline-flex items-start gap-2">
+    <label className="inline-flex min-h-[24px] cursor-pointer items-start gap-2 py-0.5">
       <span className="relative mt-0.5 inline-flex size-4 shrink-0">
         <input
-          id={id}
           type="checkbox"
           checked={checked}
           disabled={disabled}
@@ -39,9 +40,7 @@ export function Checkbox({ checked, onChange, label, disabled }: CheckboxProps) 
           />
         )}
       </span>
-      <label htmlFor={id} className="cursor-pointer text-body text-text">
-        {label}
-      </label>
-    </div>
+      <span className="text-body text-text">{label}</span>
+    </label>
   );
 }
