@@ -11,7 +11,8 @@
     "typecheck": "wxt prepare && tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "cookie-db": "tsx scripts/build-cookie-db.ts",
-    "e2e": "playwright test -c e2e/playwright.config.ts"
+    "e2e": "playwright test -c e2e/playwright.config.ts --grep-invert @bench",
+    "e2e:bench": "playwright test -c e2e/playwright.config.ts --grep @bench"
   },
   "dependencies": {
     "@securevault/crypto": "0.1.0",

@@ -27,6 +27,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "npm -w @securevault/extension run e2e",
+    "test:e2e:bench": "npm -w @securevault/extension run e2e:bench",
     "check": "npm run typecheck && npm run lint && npm test"
   },
   "devDependencies": {
