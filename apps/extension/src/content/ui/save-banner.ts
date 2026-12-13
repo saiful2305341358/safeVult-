@@ -1,7 +1,8 @@
 /**
  * C4 save / update banner and the "locked" toast (AppFlow §6 C4, UI §8). Fixed top-right card,
- * 360 px. Shows the host and username; the password is only ever shown masked — the banner never
- * receives it (`capture.getPending` has no password).
+ * 360 px. Shows the website URL, username and the password masked, so the user can review what
+ * will be stored. `capture.getPending` has no password; only a click on [Show] fetches it
+ * (`onReveal`, same origin only — D-27), and [Hide] / closing the banner drops it again.
  */
 import type { PendingPrompt } from '@securevault/shared';
 import { icon } from './icons.js';
@@ -13,12 +14,16 @@ export const LOCKED_TOAST = "SecureVault is locked — this password wasn't save
 export const TOAST_MS = 6000;
 export const MASKED_PASSWORD = '••••••••';
 const NO_USERNAME = '(no username)';
+export const SHOW_LABEL = 'Show';
+export const HIDE_LABEL = 'Hide';
 
 export interface BannerHandlers {
   /** Save or Update. Resolves when stored; rejects if it failed. */
   onConfirm: () => Promise<void>;
   /** Not now / ×. */
   onDismiss: () => void;
+  /** [Show]: the pending password. Absent → no [Show] (another origin, D-27). */
+  onReveal?: () => Promise<string>;
 }
 
 export interface CaptureUi {
@@ -99,13 +104,73 @@ export function createCaptureUi(container: HTMLElement): CaptureUi {
       close.append(icon(doc, 'x', 16));
       head.append(brand, title(doc, prompt), close);
 
+      const site = doc.createElement('p');
+      site.className = 'sv-banner__line sv-banner__url';
+      site.dataset.sv = 'banner-url';
+      site.title = prompt.url;
+      site.translate = false; // identifiers: no auto-translation
+      site.textContent = prompt.url;
       const user = doc.createElement('p');
       user.className = 'sv-banner__line';
       user.textContent = prompt.username === '' ? NO_USERNAME : prompt.username;
+      user.translate = prompt.username === '';
+      const passRow = doc.createElement('div');
+      passRow.className = 'sv-banner__pass';
       const pass = doc.createElement('p');
       pass.className = 'sv-banner__line sv-banner__masked';
-      pass.setAttribute('aria-label', 'Password hidden');
-      pass.textContent = MASKED_PASSWORD;
+      pass.dataset.sv = 'banner-password';
+      pass.translate = false;
+      const mask = (): void => {
+        pass.classList.remove('sv-banner__revealed');
+        pass.classList.add('sv-banner__masked');
+        pass.setAttribute('aria-label', 'Password hidden');
+        pass.textContent = MASKED_PASSWORD;
+      };
+      mask();
+      passRow.append(pass);
+      const { onReveal } = handlers;
+      if (onReveal !== undefined) {
+        const reveal = doc.createElement('button');
+        reveal.type = 'button';
+        reveal.className = 'sv-banner__reveal';
+        const setRevealLabel = (shown: boolean): void => {
+          reveal.replaceChildren(
+            icon(doc, shown ? 'eyeOff' : 'eye', 14),
+            shown ? HIDE_LABEL : SHOW_LABEL,
+          );
+          reveal.setAttribute('aria-label', shown ? 'Hide password' : 'Show password');
+          reveal.setAttribute('aria-pressed', String(shown));
+        };
+        setRevealLabel(false);
+        let shown = false;
+        reveal.addEventListener('click', () => {
+          if (shown) {
+            shown = false;
+            mask();
+            setRevealLabel(false);
+            return;
+          }
+          reveal.disabled = true;
+          reveal.setAttribute('aria-busy', 'true');
+          onReveal().then(
+            (password) => {
+              reveal.disabled = false;
+              reveal.removeAttribute('aria-busy');
+              if (!reveal.isConnected) return;
+              shown = true;
+              pass.classList.replace('sv-banner__masked', 'sv-banner__revealed');
+              pass.removeAttribute('aria-label');
+              pass.textContent = password;
+              setRevealLabel(true);
+            },
+            () => {
+              // Expired / refused: nothing to show; keep it masked.
+              reveal.remove();
+            },
+          );
+        });
+        passRow.append(reveal);
+      }
 
       const actions = doc.createElement('div');
       actions.className = 'sv-banner__actions';
@@ -116,7 +181,7 @@ export function createCaptureUi(container: HTMLElement): CaptureUi {
       );
       const notNow = button(doc, 'Not now', 'sv-btn sv-btn--ghost');
       actions.append(confirm, notNow);
-      el.append(head, user, pass, actions);
+      el.append(head, site, user, passRow, actions);
       container.append(el);
 
       const state = { el, timers: [setTimeout(hideBanner, BANNER_AUTO_DISMISS_MS)] };

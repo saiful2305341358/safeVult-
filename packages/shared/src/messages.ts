@@ -51,9 +51,24 @@ export type Settings = z.infer<typeof settingsSchema>;
 export const settingsPatchSchema = settingsSchema.partial().strict();
 export type SettingsPatch = z.infer<typeof settingsPatchSchema>;
 
-/** C4 banner prompt — never contains the password (TRD §7 `capture.getPending`). */
+/** Kind of form a capture came from (TRD §10.5, D-27). */
+export const captureFormKindSchema = z.enum(['login', 'signup', 'change']);
+export type CaptureFormKind = z.infer<typeof captureFormKindSchema>;
+
+/**
+ * C4 banner prompt — never contains the password (TRD §7 `capture.getPending`). `verified` is
+ * false until the page showed that the login / registration / password change succeeded (D-27);
+ * the content script shows the banner only for a verified prompt. `url` is origin + path.
+ */
 export const pendingPromptSchema = z
-  .object({ kind: z.enum(['save', 'update']), host: z.string(), username: z.string() })
+  .object({
+    kind: z.enum(['save', 'update']),
+    host: z.string(),
+    url: z.string(),
+    username: z.string(),
+    formKind: captureFormKindSchema,
+    verified: z.boolean(),
+  })
   .strict();
 export type PendingPrompt = z.infer<typeof pendingPromptSchema>;
 
@@ -262,10 +277,23 @@ export const MESSAGE_SCHEMAS = {
     data: z.object({ username: z.string(), password: z.string() }).strict(),
   },
   'capture.submitted': {
-    payload: z.object({ username: plainUsernameSchema, password: plainPasswordSchema }).strict(),
+    payload: z
+      .object({
+        username: plainUsernameSchema,
+        password: plainPasswordSchema,
+        formKind: captureFormKindSchema,
+        // Change forms only: identifies which saved account changes (D-27); never stored.
+        currentPassword: plainPasswordSchema.optional(),
+      })
+      .strict(),
     data: z.object({ prompt: z.enum(['save', 'update', 'none', 'locked']) }).strict(),
   },
   'capture.getPending': { payload: none, data: pendingPromptSchema.nullable() },
+  'capture.outcome': {
+    payload: z.object({ outcome: z.enum(['success', 'failure', 'unknown']) }).strict(),
+    data: pendingPromptSchema.nullable(),
+  },
+  'capture.reveal': { payload: none, data: z.object({ password: z.string() }).strict() },
   'capture.decision': {
     payload: z.object({ action: z.enum(['save', 'update', 'dismiss']) }).strict(),
     data: empty,

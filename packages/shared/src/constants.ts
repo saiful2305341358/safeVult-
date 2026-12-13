@@ -124,12 +124,16 @@ export type Theme = (typeof THEMES)[number];
 export const EXTENSION = {
   apiTimeoutMs: 10_000,
   pendingCaptureLifetimeMs: 120_000,
+  /** A capture must be verified successful within this time of the submit, else dropped (D-27). */
+  captureVerifyWindowMs: 15_000,
   saveBannerAutoDismissMs: 30_000,
   clipboardClearMs: 60_000,
   autofillHighlightMs: 2_000,
   formDetectDebounceMs: 300,
   autofillFillsPerMinutePerTab: 10,
   captureSubmitsPerMinutePerTab: 10,
+  captureOutcomesPerMinutePerTab: 10,
+  captureRevealsPerMinutePerTab: 10,
 } as const;
 
 export const COOKIE_TRACKER = {

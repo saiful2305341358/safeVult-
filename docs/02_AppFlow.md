@@ -253,23 +253,30 @@ Dropdown (max 5 visible, scroll) under the focused field: "Fill with SecureVault
 Pill anchored to the right edge inside the password field: lock icon + "Unlock SecureVault". Click → `ui.openDashboard({route:"/unlock"})`. Shown once per page load; × closes it.
 
 ### C4 Save / Update banner
-Fixed top-right card (360 px), appears when `capture.getPending()` returns a prompt for this tab.
-- Save: "Save password for **{host}**?" username shown, password masked. [Save] [Not now].
+Fixed top-right card (360 px), appears only for a **verified** prompt — after the page showed that the login / registration / password change succeeded (D-27; see capture sequence).
+- Save: "Save password for **{host}**?" then the website URL (origin + path), the username, and the password masked `••••••••` with [Show] / [Hide] (only when the page is on the origin the password was typed on; [Show] fetches it via `capture.reveal`). [Save] [Not now].
 - Update: "Update saved password for **{username}** on **{host}**?" [Update] [Not now].
 - Actions → `capture.decision({action:"save"|"update"|"dismiss"})`; success → banner shows "Saved ✓" for 1.5 s then closes.
-- Auto-dismiss after 30 s; pending capture expires in background after 120 s.
+- Auto-dismiss after 30 s; pending capture expires in background after 120 s; an **unverified** capture expires after 15 s.
 - If vault locked at submit time → no capture is stored; C3-style toast "SecureVault is locked — this password wasn't saved." (once).
 
-### Capture sequence
+### Capture sequence (D-27: offered only after verified success)
 ```
-user submits login/signup form (submit event OR click on submit-like button OR Enter in password field)
-  └─ content script reads username + password values (non-empty password required)
-      └─ capture.submitted({username, password})   // origin taken from sender, not payload
-          └─ background: vault unlocked? compare with index for that origin
-              ├─ same origin+username+same password → ignore
-              ├─ same origin+username, different password → pending "update"
-              └─ otherwise → pending "save"
-page may navigate → new content script → capture.getPending() → C4 banner
+user submits a login / signup / password-change form (submit event OR click on submit-like button OR Enter in password field)
+  └─ HTML validation fails (form.checkValidity()) → nothing (the browser didn't submit)
+  └─ content script reads form kind (login | signup | change), username, new password (+ current password on change forms)
+      └─ capture.submitted({username, password, formKind, currentPassword?})   // origin taken from sender, not payload
+          └─ background: vault unlocked? find the saved account for that origin
+              (login/signup: by username · change: by current password → username → the only account; ambiguous → none)
+              ├─ found, same password → none (ordinary login: nothing shown)
+              ├─ found, different password → pending "update" (target item id kept), UNVERIFIED
+              └─ not found → pending "save", UNVERIFIED
+same page: watch the DOM (≤ 12 s)                 page navigates: new content script → capture.getPending()
+  ├─ new error message / aria-invalid → failure        └─ unverified → assess the new page:
+  ├─ success message (500 ms steady) → success             ├─ error message / error title → failure
+  ├─ form gone (1.5 s steady) → success                    ├─ same kind of form shown again → failure
+  └─ nothing → unknown                                     └─ otherwise (form gone / success message) → success
+      └─ capture.outcome({outcome}) → background: success → verified prompt → C4 banner; failure/unknown → dropped
 ```
 
 ---

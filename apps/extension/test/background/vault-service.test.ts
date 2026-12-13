@@ -283,3 +283,36 @@ describe('locked vault', () => {
     expect(server.items.has(s.id)).toBe(true);
   });
 });
+
+describe('a lock while an operation is in flight (review finding, D-28)', () => {
+  it('never writes the DEK or the cache back: the vault stays locked', async () => {
+    for (let i = 0; i < 4; i++)
+      await vault.create({ url: `https://s${String(i)}.example`, username: 'u', password: 'p' });
+    const ops = [
+      () => vault.list(),
+      () => vault.findByOrigin('https://s1.example'),
+      async () => {
+        await vault.invalidate(); // forces a refetch + cache rebuild inside withDek
+        return vault.list();
+      },
+    ];
+    for (const [n, op] of ops.entries()) {
+      for (let ticks = 0; ticks < 40; ticks++) {
+        await session.unlock('master password 123');
+        const running = op().catch((e: unknown) => e);
+        for (let k = 0; k < ticks; k++) await Promise.resolve();
+        await session.lock('manual');
+        const result = await running;
+        const left = await fakeBrowser.storage.session.get([
+          STORAGE_KEYS.session.vault,
+          STORAGE_KEYS.session.vaultCache,
+        ]);
+        // The fake storage returns asked-for keys that are missing with undefined values.
+        const present = Object.keys(left).filter((k) => left[k] !== undefined);
+        expect([n, ticks, present]).toEqual([n, ticks, []]);
+        // Either it finished before the lock, or it reports VAULT_LOCKED (never a TypeError).
+        if (result instanceof Error) expect(result).toMatchObject({ code: 'VAULT_LOCKED' });
+      }
+    }
+  });
+});

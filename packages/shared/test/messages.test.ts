@@ -19,7 +19,7 @@ import {
   type MessageType,
 } from '../src/index.js';
 
-/** Copied by hand from TRD §7 (request/response types; `session.changed` is a broadcast; D-18 adds 2). */
+/** Copied by hand from TRD §7 (request/response types; `session.changed` is a broadcast; D-18 adds 2, D-27 adds 2). */
 const TRD_MESSAGE_TYPES = [
   'session.getState',
   'auth.register',
@@ -57,6 +57,8 @@ const TRD_MESSAGE_TYPES = [
   'autofill.fill',
   'capture.submitted',
   'capture.getPending',
+  'capture.outcome',
+  'capture.reveal',
   'capture.decision',
 ];
 
@@ -66,6 +68,8 @@ const CONTENT_ONLY = [
   'autofill.fill',
   'capture.submitted',
   'capture.getPending',
+  'capture.outcome',
+  'capture.reveal',
   'capture.decision',
 ];
 
@@ -139,14 +143,15 @@ const VALID_PAYLOADS: Record<string, unknown> = {
   'tracking.setPaused': { paused: true },
   'ui.openDashboard': { route: '/unlock' },
   'autofill.fill': { itemId: ID },
-  'capture.submitted': { username: 'u', password: 'p' },
+  'capture.submitted': { username: 'u', password: 'p', formKind: 'change', currentPassword: 'o' },
+  'capture.outcome': { outcome: 'success' },
   'capture.decision': { action: 'save' },
 };
 
 describe('MessageType matches TRD §7', () => {
   it('exactly the TRD names, no more, no fewer', () => {
     expect([...MESSAGE_TYPES].sort()).toEqual([...TRD_MESSAGE_TYPES].sort());
-    expect(MESSAGE_TYPES).toHaveLength(37);
+    expect(MESSAGE_TYPES).toHaveLength(39);
   });
 
   it('every type has a payload and a data schema', () => {
@@ -216,7 +221,16 @@ describe('payload validation', () => {
     ['ui.openDashboard', { route: 'https://evil.example/' }],
     ['ui.openDashboard', { route: 'javascript:alert(1)' }],
     ['autofill.fill', { itemId: ID, origin: 'https://evil.example' }],
-    ['capture.submitted', { username: 'u', password: '' }],
+    ['capture.submitted', { username: 'u', password: '', formKind: 'login' }],
+    ['capture.submitted', { username: 'u', password: 'p' }],
+    ['capture.submitted', { username: 'u', password: 'p', formKind: 'reset' }],
+    [
+      'capture.submitted',
+      { username: 'u', password: 'p', formKind: 'change', currentPassword: '' },
+    ],
+    ['capture.outcome', { outcome: 'maybe' }],
+    ['capture.outcome', { outcome: 'success', verified: true }],
+    ['capture.reveal', { origin: 'https://a.com' }],
     ['capture.decision', { action: 'delete' }],
     ['history.get', { site: '' }],
   ])('%s rejects %j', (t, payload) => {
@@ -254,10 +268,17 @@ describe('shared shapes', () => {
   });
 
   it('PendingPrompt never carries a password', () => {
-    expect(ok(pendingPromptSchema, { kind: 'save', host: 'a.com', username: 'u' })).toBe(true);
-    expect(
-      ok(pendingPromptSchema, { kind: 'save', host: 'a.com', username: 'u', password: 'p' }),
-    ).toBe(false);
+    const p = {
+      kind: 'save',
+      host: 'a.com',
+      url: 'https://a.com/register',
+      username: 'u',
+      formKind: 'signup',
+      verified: false,
+    };
+    expect(ok(pendingPromptSchema, p)).toBe(true);
+    expect(ok(pendingPromptSchema, { ...p, password: 'p' })).toBe(false);
+    expect(ok(pendingPromptSchema, { ...p, verified: undefined })).toBe(false);
   });
 
   it('VaultItemSummary has no password; getItem data may', () => {

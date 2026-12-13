@@ -1,18 +1,38 @@
 /**
- * Capture submitted logins (TRD §10.5, AppFlow capture sequence). Triggers: `submit` of a form
- * with a password field, click on a submit-like control, Enter in a password field — deduplicated
- * within 1 s. Reads username + password at that moment and hands them to the background, which
- * decides whether to prompt; the C4 banner then asks the user.
+ * Capture submitted logins, registrations and password changes (TRD §10.5, AppFlow capture
+ * sequence, D-27). Triggers: `submit` of a form with a password field, click on a submit-like
+ * control, Enter in a password field — deduplicated within 1 s. A form the browser won't submit
+ * (HTML validation fails) is ignored. Reads the form kind, username and password at that moment
+ * and hands them to the background, which decides whether a prompt is possible; then the page is
+ * watched (`capture-verify.ts`) and the C4 banner appears **only after the page showed success**.
+ * If the submit navigates, the next page does the check (`showPending`).
  *
- * SECURITY: TRD §12.5 — the origin is the sender's (background side); the password is passed
+ * SECURITY: TRD §12.5 — the origin is the sender's (background side); passwords are passed
  * straight into `capture.submitted` and not kept. Only visible fields are read (honeypots skipped).
  */
-import type { MessageData, MessagePayload } from '@securevault/shared';
-import { containerOf, findUsername, isVisibleField } from './form-detector.js';
+import type {
+  CaptureFormKind,
+  MessageData,
+  MessagePayload,
+  PendingPrompt,
+} from '@securevault/shared';
+import {
+  readSignals,
+  watchOutcome,
+  formFields,
+  visiblePasswords,
+  type Watch,
+} from './capture-verify.js';
+import { containerOf } from './form-detector.js';
 import { LOCKED_TOAST, type CaptureUi } from './ui/save-banner.js';
 
 export type CaptureSend = <
-  T extends 'capture.submitted' | 'capture.getPending' | 'capture.decision',
+  T extends
+    | 'capture.submitted'
+    | 'capture.getPending'
+    | 'capture.outcome'
+    | 'capture.reveal'
+    | 'capture.decision',
 >(
   type: T,
   ...payload: undefined extends MessagePayload<T> ? [MessagePayload<T>?] : [MessagePayload<T>]
@@ -27,24 +47,35 @@ export interface CaptureController {
   stop(): void;
 }
 
-const passwordsIn = (root: ParentNode): HTMLInputElement[] =>
-  [...root.querySelectorAll<HTMLInputElement>('input[type=password]')].filter(isVisibleField);
+export interface CapturedCredentials {
+  username: string;
+  password: string;
+  formKind: CaptureFormKind;
+  currentPassword?: string;
+}
 
-/** Username + password from a container, per TRD §10.2 / §10.5; null if no password typed. */
-export function readCredentials(
-  container: HTMLElement,
-): { username: string; password: string } | null {
-  const fields = passwordsIn(container);
-  const filled = fields.filter((f) => f.value !== '');
-  const first = filled[0];
-  if (first === undefined) return null;
-  const signup =
-    fields.length >= 2 ||
-    fields.some((f) => (f.getAttribute('autocomplete') ?? '').includes('new-password'));
-  // Signup / change forms: the last non-empty password is the new one.
-  const password = signup ? (filled[filled.length - 1] ?? first).value : first.value;
-  const username = findUsername(container, fields[0] ?? first)?.value.trim() ?? '';
-  return { username, password };
+/**
+ * Form kind, username and password from a container, per TRD §10.2 / §10.5 + D-27; null if no
+ * (new) password was typed. Signup / change forms: the last non-empty new password field.
+ */
+export function readCredentials(container: HTMLElement): CapturedCredentials | null {
+  const f = formFields(container);
+  if (f === null) return null;
+  const password = f.passwords.filter((p) => p.value !== '').at(-1)?.value;
+  if (password === undefined) return null;
+  const creds: CapturedCredentials = {
+    username: f.username?.value.trim() ?? '',
+    password,
+    formKind: f.formKind,
+  };
+  if (f.current !== null && f.current.value !== '') creds.currentPassword = f.current.value;
+  return creds;
+}
+
+/** False if the browser will refuse to submit (HTML constraint validation failed). */
+function willSubmit(container: HTMLElement): boolean {
+  const form = container instanceof HTMLFormElement ? container : container.closest('form');
+  return form === null || form.noValidate || form.checkValidity();
 }
 
 /** Container of the password fields a click on `el` would submit, or null. */
@@ -63,7 +94,7 @@ function clickContainer(el: Element): HTMLElement | null {
   if (!BUTTON_TEXT.test(text.trim())) return null;
   // Button-like control: the closest ancestor that holds a visible password field.
   for (let a = control.parentElement; a !== null; a = a.parentElement) {
-    if (passwordsIn(a).length > 0) return a;
+    if (visiblePasswords(a).length > 0) return a;
     if (a === el.ownerDocument.body) break;
   }
   return null;
@@ -78,6 +109,40 @@ export function startCapture(deps: {
   const { doc, send, ui, now = Date.now } = deps;
   let lastSentAt = -Infinity;
   let lockedToastShown = false;
+  let watching: Watch | null = null;
+
+  function showBanner(prompt: PendingPrompt): void {
+    // D-27: [Show] only where the password was typed (the background checks this too).
+    const sameOrigin = new URL(prompt.url).origin === doc.location.origin;
+    ui.showBanner(prompt, {
+      onConfirm: async () => {
+        await send('capture.decision', { action: prompt.kind });
+      },
+      onDismiss: () => {
+        void send('capture.decision', { action: 'dismiss' }).catch(() => undefined);
+      },
+      ...(sameOrigin ? { onReveal: async () => (await send('capture.reveal')).password } : {}),
+    });
+  }
+
+  /** Watch the page, report the outcome, show the banner if the background verified it. */
+  async function verify(
+    formKind: CaptureFormKind,
+    baseline: ReturnType<typeof readSignals> | null,
+  ) {
+    watching?.cancel();
+    const watch = watchOutcome({ doc, formKind, baseline });
+    watching = watch;
+    const outcome = await watch.result; // never settles if cancelled (newer submit / stop)
+    if (watching === watch) watching = null;
+    let prompt: MessageData<'capture.outcome'>;
+    try {
+      prompt = await send('capture.outcome', { outcome });
+    } catch {
+      return;
+    }
+    if (prompt?.verified === true) showBanner(prompt);
+  }
 
   async function showPending(): Promise<void> {
     let prompt: MessageData<'capture.getPending'>;
@@ -87,14 +152,12 @@ export function startCapture(deps: {
       return;
     }
     if (prompt === null) return;
-    ui.showBanner(prompt, {
-      onConfirm: async () => {
-        await send('capture.decision', { action: prompt.kind });
-      },
-      onDismiss: () => {
-        void send('capture.decision', { action: 'dismiss' }).catch(() => undefined);
-      },
-    });
+    if (prompt.verified) {
+      showBanner(prompt);
+      return;
+    }
+    // The submit navigated here: this page shows whether it worked (D-27).
+    await verify(prompt.formKind, null);
   }
 
   async function capture(container: HTMLElement | null): Promise<void> {
@@ -103,7 +166,10 @@ export function startCapture(deps: {
     if (t - lastSentAt < DEDUPE_MS) return; // TRD §10.5: one capture per submit gesture.
     const creds = readCredentials(container);
     if (creds === null) return;
+    // D-27: validation failed — the browser won't submit, nothing happened.
+    if (!willSubmit(container)) return;
     lastSentAt = t;
+    const baseline = readSignals(doc); // before the page reacts to the submit
     let prompt: MessageData<'capture.submitted'>['prompt'];
     try {
       ({ prompt } = await send('capture.submitted', creds));
@@ -115,8 +181,8 @@ export function startCapture(deps: {
       lockedToastShown = true;
       return;
     }
-    // The page may stay put (SPA, failed login): ask now; a navigation re-asks on the next page.
-    if (prompt === 'save' || prompt === 'update') await showPending();
+    // Same page (SPA, failed submit): watch it; a navigation re-checks on the next page.
+    if (prompt === 'save' || prompt === 'update') await verify(creds.formKind, baseline);
   }
 
   const onSubmit = (e: Event): void => {
@@ -142,6 +208,8 @@ export function startCapture(deps: {
   return {
     showPending,
     stop() {
+      watching?.cancel();
+      watching = null;
       doc.removeEventListener('submit', onSubmit, true);
       doc.removeEventListener('click', onClick, true);
       doc.removeEventListener('keydown', onKeyDown, true);

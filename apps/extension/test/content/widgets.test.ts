@@ -351,9 +351,12 @@ describe('content.css tokens', () => {
     const appDark = vars(section(tokens, "[data-theme='dark'] {", 'color-scheme: dark'));
     const ourLight = vars(section(css, ':host {', '@media'));
     const ourDark = vars(section(css, '@media (prefers-color-scheme: dark)', '.sv-pill,'));
+    // Font stacks: compared with the app's typography tokens (whitespace-insensitive).
+    const norm = (v: string | undefined) => v?.replace(/\s+/g, ' ').toLowerCase();
+    const appAll = vars(tokens);
     for (const [name, value] of ourLight) {
-      if (name === '--font-sans') continue;
-      expect([name, value.toLowerCase()]).toEqual([name, appLight.get(name)?.toLowerCase()]);
+      const app = name.startsWith('--font-') ? appAll.get(name) : appLight.get(name);
+      expect([name, norm(value)]).toEqual([name, norm(app)]);
     }
     for (const [name, value] of ourDark)
       expect([name, value.toLowerCase()]).toEqual([name, appDark.get(name)?.toLowerCase()]);

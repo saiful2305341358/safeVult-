@@ -272,7 +272,10 @@ describe('createRouter', () => {
       expect(
         (
           await route(
-            { type: 'capture.submitted', payload: { username: 'u', password: 'p' } },
+            {
+              type: 'capture.submitted',
+              payload: { username: 'u', password: 'p', formKind: 'login' },
+            },
             content(),
           )
         ).ok,
@@ -280,7 +283,7 @@ describe('createRouter', () => {
     }
     expect(
       await route(
-        { type: 'capture.submitted', payload: { username: 'u', password: 'p' } },
+        { type: 'capture.submitted', payload: { username: 'u', password: 'p', formKind: 'login' } },
         content(),
       ),
     ).toMatchObject({ ok: false, error: { code: 'RATE_LIMITED' } });

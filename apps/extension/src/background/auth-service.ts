@@ -12,12 +12,13 @@ import {
   publishSessionState,
   setLockReason,
 } from './session-state.js';
-import { readAuth, readVaultSession, removeKeys, writeAuth } from './storage.js';
+import { bumpVaultEpoch, readAuth, readVaultSession, removeKeys, writeAuth } from './storage.js';
 
 /** Store a fresh API session and drop anything left over from another account. */
 async function signIn(res: TokenResponse): Promise<void> {
   const previous = await readVaultSession();
   if (previous !== null && previous.userId !== res.user.id) {
+    bumpVaultEpoch();
     await removeKeys('session', [STORAGE_KEYS.session.vault, STORAGE_KEYS.session.vaultCache]);
   }
   await writeAuth({

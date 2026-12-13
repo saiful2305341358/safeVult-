@@ -4,7 +4,12 @@
  * - `/cookies.html` — sets first-party `session_id` and `_ga` and loads `/pixel.png` from
  *   127.0.0.1:5175 (third party) for the cookie tracker (plan 4.6);
  * - `/frame.html?src=…` — embeds another page in an iframe (cross-origin autofill test, 4.4);
- * - any POST → a small "Signed in" page, so a submitted login navigates like a real site.
+ * - `POST /register` (register.html) → "Account created" page, or — for an email containing
+ *   `taken` — the form again with an error (server rejected the registration);
+ * - `POST /change-password` (change-password.html) → "Password changed" page, or — for current
+ *   password `wrong-current` — the form again with an error;
+ * - `POST /session` with password `wrong-password` → the login form again with an error;
+ * - any other POST → a small "Signed in" page, so a submitted login navigates like a real site.
  * Run: `tsx e2e/fixture-server.ts`.
  */
 import { readFile } from 'node:fs/promises';
@@ -27,11 +32,57 @@ function send(res: ServerResponse, status: number, type: string, body: string | 
 const html = (title: string, body: string): string =>
   `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title></head><body>${body}</body></html>`;
 
+async function formBody(req: IncomingMessage): Promise<URLSearchParams> {
+  const chunks: Buffer[] = [];
+  for await (const c of req) chunks.push(c as Buffer);
+  return new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
+}
+
+/** A fixture page served again with an error message under its `<h1>` (server-side rejection). */
+async function rerender(res: ServerResponse, name: string, error: string): Promise<void> {
+  const page = await readFile(join(FIXTURES, name), 'utf8');
+  send(
+    res,
+    200,
+    'text/html',
+    page.replace('</h1>', `</h1>\n    <p class="error" role="alert">${error}</p>`),
+  );
+}
+
+async function handlePost(req: IncomingMessage, res: ServerResponse, path: string) {
+  const body = await formBody(req);
+  if (path === '/register') {
+    if ((body.get('email') ?? '').includes('taken')) {
+      await rerender(res, 'register.html', 'That email is already registered.');
+      return;
+    }
+    send(res, 200, 'text/html', html('Welcome', '<h1>Account created</h1><p>Welcome aboard.</p>'));
+    return;
+  }
+  if (path === '/change-password') {
+    if (body.get('current') === 'wrong-current') {
+      await rerender(res, 'change-password.html', 'Current password is incorrect.');
+      return;
+    }
+    send(
+      res,
+      200,
+      'text/html',
+      html('Password changed', '<h1>Password changed</h1><p>Your password has been changed.</p>'),
+    );
+    return;
+  }
+  if (path === '/session' && body.get('password') === 'wrong-password') {
+    await rerender(res, 'login.html', 'Incorrect username or password.');
+    return;
+  }
+  send(res, 200, 'text/html', html('Signed in', '<h1>Signed in</h1>'));
+}
+
 async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost');
   if (req.method === 'POST') {
-    req.resume();
-    send(res, 200, 'text/html', html('Signed in', '<h1>Signed in</h1>'));
+    await handlePost(req, res, url.pathname);
     return;
   }
   if (url.pathname === '/health') {

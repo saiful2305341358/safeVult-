@@ -17,8 +17,14 @@ import { decryptField, encryptField, itemAad, randomUUID } from '@securevault/cr
 import { z } from 'zod';
 import { normalizeUrl } from '../lib/url.js';
 import type { ApiClient } from './api-client.js';
-import { readKey, removeKeys, writeKey } from './storage.js';
-import { fromWire, toWire, type UnlockedVault, type VaultSessionService } from './vault-session.js';
+import { readKey, removeKeys, vaultEpoch, writeKey } from './storage.js';
+import {
+  VAULT_LOCKED_MESSAGE,
+  fromWire,
+  toWire,
+  type UnlockedVault,
+  type VaultSessionService,
+} from './vault-session.js';
 
 export const DUPLICATE_ITEM_MESSAGE = 'You already saved this username for this site.';
 export const ITEM_NOT_FOUND_MESSAGE = 'This login no longer exists.';
@@ -68,8 +74,11 @@ export interface VaultService {
 export function createVaultService(api: ApiClient, session: VaultSessionService): VaultService {
   const readCache = (): Promise<Cache | null> =>
     readKey('session', STORAGE_KEYS.session.vaultCache, cacheSchema);
-  const writeCache = (cache: Cache): Promise<void> =>
-    writeKey('session', STORAGE_KEYS.session.vaultCache, cache);
+  /** SECURITY: TRD §12.3 — never write the cache back after a lock / sign-out (storage.ts). */
+  const writeCache = async (cache: Cache, epoch: number): Promise<void> => {
+    if (epoch !== vaultEpoch()) throw new AppError('VAULT_LOCKED', VAULT_LOCKED_MESSAGE);
+    await writeKey('session', STORAGE_KEYS.session.vaultCache, cache);
+  };
 
   async function decrypt(v: UnlockedVault, item: VaultItemDTO, field: ItemField): Promise<string> {
     return decryptField(v.key, fromWire(item[field]), itemAad(item.id, field));
@@ -114,7 +123,7 @@ export function createVaultService(api: ApiClient, session: VaultSessionService)
       schema: vaultItemsResponseSchema,
     });
     const fresh = await buildCache(v, items);
-    await writeCache(fresh);
+    await writeCache(fresh, v.epoch);
     return fresh;
   }
 
@@ -143,17 +152,21 @@ export function createVaultService(api: ApiClient, session: VaultSessionService)
     const index = c.index.filter((e) => e.id !== item.id);
     const h = await headline(v, item);
     if (h !== null) index.unshift({ id: item.id, origin: h.origin, username: h.username });
-    await writeCache({ items, index, fetchedAt: c.fetchedAt });
+    await writeCache({ items, index, fetchedAt: c.fetchedAt }, v.epoch);
   }
 
   async function dropFromCache(id: string): Promise<void> {
+    const epoch = vaultEpoch();
     const c = await readCache();
     if (c === null) return;
-    await writeCache({
-      items: c.items.filter((i) => i.id !== id),
-      index: c.index.filter((e) => e.id !== id),
-      fetchedAt: c.fetchedAt,
-    });
+    await writeCache(
+      {
+        items: c.items.filter((i) => i.id !== id),
+        index: c.index.filter((e) => e.id !== id),
+        fetchedAt: c.fetchedAt,
+      },
+      epoch,
+    );
   }
 
   function duplicateOf(

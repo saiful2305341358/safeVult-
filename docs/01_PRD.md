@@ -55,7 +55,7 @@ Every page visit sets first-party cookies and often third-party analytics/advert
 | F5 | Vault | Credential CRUD + search in dashboard | FR-02 |
 | F6 | Vault | Encrypted record view (Base64 ciphertext + tag exactly as stored; IV kept in storage but not displayed, D-25) | FR-11 |
 | F7 | Vault | Password generator (length, character classes) | FR-04 |
-| F8 | Autofill | Chrome-style Save / Update prompt after form submission | FR-04 |
+| F8 | Autofill | Chrome-style Save / Update prompt after a **verified successful** login, registration or password change (D-27) | FR-04 |
 | F9 | Autofill | User-initiated exact-origin autofill ("Fill with SecureVault" chip, account chooser; nothing fills without a click — D-20); locked hint | FR-05 |
 | F10 | Recovery | Forgot Master Password → email code + Recovery Key → new Master Password; regenerate Recovery Key | FR-06 |
 | F11 | Cookies | Automatic visit + third-party-domain recording; cookie metadata read per site | FR-07 |
@@ -93,10 +93,10 @@ Format: **ID — As a … I want … so that …** → *Acceptance criteria (AC)
   *AC:* item detail has tabs **Encrypted** (first, selected on open — D-26) / **Decrypted**; Encrypted shows Base64 ciphertext + tag for URL, username, password, each with a Copy button (IV not displayed, D-25); password is masked in Decrypted tab until "Show" is clicked.
 - **US-10** — As a user, I want to generate strong passwords with chosen length and character types.
   *AC:* length 8–64 (default 20); toggles for upper/lower/digits/symbols (≥1 required); uses CSPRNG with rejection sampling; one-click copy; "Use this password" when opened from the add/edit form.
-- **US-11** — As a user, after I log in or sign up on a website, I want SecureVault to offer to save the password, like Chrome does.
-  *AC:* banner appears within 1 s on the same tab (even after the page navigates); **Save** stores it encrypted; **Not now** dismisses; banner auto-hides after 30 s; nothing is stored without a click.
+- **US-11** — As a user, after I log in or create an account on a website, I want SecureVault to offer to save the password, like Chrome does.
+  *AC:* the banner appears only after the page showed that the login / registration **succeeded** (D-27) — not when HTML validation blocked the submit, the page showed an error, or the server sent the form back; if success can't be confirmed within 15 s, nothing is offered. It appears within 1 s of success being confirmed, on the same tab (even after the page navigates); it shows the website URL, the username and the password masked, with [Show] (same site only) to review it; **Save** stores it encrypted; **Not now** dismisses; banner auto-hides after 30 s; nothing is stored without a click.
 - **US-12** — As a user who changed a site's password, I want SecureVault to offer to update the saved one.
-  *AC:* if origin + username match an existing item with a different password, banner says "Update saved password?".
+  *AC:* after a **verified successful** password change (or login) whose new password differs from the saved one, banner says "Update saved password?"; the saved account is found by origin + the form's current password, else its username, else the only account for that site (ambiguous → no prompt); **Update** changes that entry (URL kept, username kept unless the form changed it) and never creates a duplicate; a login with the saved password shows nothing.
 - **US-13** — As a user, when I open a login page I have a saved account for, I want to fill my username and password with one click.
   *AC:* single match → a "Fill with SecureVault" chip appears in the field within 500 ms of the form appearing and one click fills it; nothing is filled before I act (proposal FR-05, D-20); only on exact origin match, top-level frame, visible + enabled fields, HTTPS or `http://localhost`; fields I already typed in are never overwritten.
 - **US-14** — As a user with several accounts on one site, I want to choose which one to fill.

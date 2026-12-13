@@ -70,6 +70,24 @@ export async function shadowControls(page: Page): Promise<ShadowControl[]> {
   return found;
 }
 
+/** All text inside the `<securevault-ui>` hosts (what the user reads), whitespace collapsed. */
+export async function shadowText(page: Page): Promise<string> {
+  const session = await cdp(page);
+  const { root } = (await session.send('DOM.getDocument', { depth: -1, pierce: true })) as {
+    root: DomNode;
+  };
+  const parts: string[] = [];
+  const walk = (n: DomNode, inHost: boolean): void => {
+    const here = inHost || n.nodeName === 'SECUREVAULT-UI';
+    if (here && n.nodeType === 3) parts.push(n.nodeValue);
+    if (n.nodeName === 'STYLE') return;
+    for (const c of n.children ?? []) walk(c, here);
+    for (const c of n.shadowRoots ?? []) walk(c, here);
+  };
+  walk(root, false);
+  return parts.join('').replace(/\s+/g, ' ').trim();
+}
+
 export async function shadowNames(page: Page, role: 'button' | 'option'): Promise<string[]> {
   return (await shadowControls(page)).filter((c) => c.role === role).map((c) => c.name);
 }

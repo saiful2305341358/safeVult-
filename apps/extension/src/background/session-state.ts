@@ -5,6 +5,7 @@
 import { SESSION_CHANGED, STORAGE_KEYS, type SessionState } from '@securevault/shared';
 import { browser } from 'wxt/browser';
 import {
+  bumpVaultEpoch,
   lockRecordSchema,
   readAuth,
   readKey,
@@ -85,6 +86,7 @@ export async function publishSessionState(): Promise<SessionState> {
  * logout, any API 401, account deletion). Cookie history and settings are device data and stay.
  */
 export async function clearAccountSession(): Promise<SessionState> {
+  bumpVaultEpoch();
   await removeKeys('local', [STORAGE_KEYS.local.auth]);
   await removeKeys('session', [
     STORAGE_KEYS.session.vault,

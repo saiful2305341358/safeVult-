@@ -45,6 +45,8 @@ const RATE_LIMITED_MESSAGE = 'Too many attempts. Try again in a minute.';
 const RATE_LIMITS: Partial<Record<MessageType, number>> = {
   'autofill.fill': EXTENSION.autofillFillsPerMinutePerTab,
   'capture.submitted': EXTENSION.captureSubmitsPerMinutePerTab,
+  'capture.outcome': EXTENSION.captureOutcomesPerMinutePerTab,
+  'capture.reveal': EXTENSION.captureRevealsPerMinutePerTab,
 };
 const RATE_WINDOW_MS = 60_000;
 

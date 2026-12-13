@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Create your account</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        margin: 40px;
+      }
+      input {
+        display: block;
+        width: 240px;
+        height: 32px;
+        margin: 8px 0;
+      }
+      button {
+        height: 32px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Create your account</h1>
+    <form id="register" action="/register" method="post">
+      <label for="email">Email</label
+      ><input id="email" name="email" type="email" autocomplete="email" required />
+      <label for="np">Password</label
+      ><input
+        id="np"
+        name="password"
+        type="password"
+        autocomplete="new-password"
+        minlength="8"
+        required
+      />
+      <label for="np2">Confirm password</label
+      ><input id="np2" name="confirm" type="password" autocomplete="new-password" required />
+      <button type="submit">Create account</button>
+    </form>
+  </body>
+</html>

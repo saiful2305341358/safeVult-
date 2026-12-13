@@ -103,7 +103,11 @@ export function startBackground(options: BackgroundOptions = {}): Services {
   // Listeners first, synchronously (TRD §5.4).
   browser.runtime.onMessage.addListener(createMessageListener(route));
   browser.alarms.onAlarm.addListener((alarm) => {
-    if (alarm.name === ALARMS.idleCheck) void services.vault.checkIdle();
+    if (alarm.name === ALARMS.idleCheck) {
+      void services.vault.checkIdle();
+      // Captured passwords never outlive their window just because nothing else ran (D-27).
+      void services.capture.purge();
+    }
     if (alarm.name === ALARMS.historyPrune) void pruneHistory();
   });
   // Cookie tracker (TRD §11.2): observation only, nothing is blocked or modified.

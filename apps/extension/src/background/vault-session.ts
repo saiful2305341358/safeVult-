@@ -35,9 +35,11 @@ import type { ApiClient } from './api-client.js';
 import { publishSessionState, setLockReason } from './session-state.js';
 import { getSettings } from './settings-store.js';
 import {
+  bumpVaultEpoch,
   readAuth,
   readVaultSession,
   removeKeys,
+  vaultEpoch,
   writeAuth,
   writeKey,
   type AuthRecord,
@@ -61,6 +63,8 @@ export interface VaultCrypto {
 export interface UnlockedVault {
   key: CryptoKey;
   userId: string;
+  /** `vaultEpoch()` when this unlocked view was taken; session writes must still match it. */
+  epoch: number;
 }
 
 export interface VaultSessionService {
@@ -99,6 +103,7 @@ export function createVaultSession(
   }
 
   async function openSession(userId: string, dek: Uint8Array): Promise<void> {
+    bumpVaultEpoch(); // in-flight work of an earlier session must not write over this one
     const now = Date.now();
     const session: VaultSession = {
       userId,
@@ -127,6 +132,7 @@ export function createVaultSession(
   }
 
   async function lock(reason: 'idle' | 'manual'): Promise<SessionState> {
+    bumpVaultEpoch(); // SECURITY: before the removal is issued — see storage.ts
     cached = null;
     await removeKeys('session', [
       STORAGE_KEYS.session.vault,
@@ -206,6 +212,7 @@ export function createVaultSession(
     },
 
     async withDek(fn) {
+      const epoch = vaultEpoch();
       const auth = await readAuth();
       const session = await readVaultSession();
       if (auth === null || session === null || session.userId !== auth.userId) {
@@ -217,11 +224,22 @@ export function createVaultSession(
         cached = { userId: session.userId, dekB64: session.dekB64, key: await importDek(raw) };
         raw.fill(0);
       }
+      const { key } = cached;
+      const lockedMeanwhile = (): boolean => {
+        if (epoch === vaultEpoch()) return false;
+        cached = null;
+        return true;
+      };
+      // SECURITY: TRD §12.3 — locked / signed out since we read the session: writing it back would
+      // put the DEK into storage again and silently undo the lock.
+      if (lockedMeanwhile()) throw new AppError('VAULT_LOCKED', VAULT_LOCKED_MESSAGE);
       await writeKey('session', STORAGE_KEYS.session.vault, {
         ...session,
         lastActivityAt: Date.now(),
       });
-      return fn({ key: cached.key, userId: session.userId });
+      // A lock during that write came after it (removal wins); don't start work on a locked vault.
+      if (lockedMeanwhile()) throw new AppError('VAULT_LOCKED', VAULT_LOCKED_MESSAGE);
+      return fn({ key, userId: session.userId, epoch });
     },
 
     async withRawDek(fn) {

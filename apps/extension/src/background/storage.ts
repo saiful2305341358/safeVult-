@@ -55,5 +55,18 @@ export const readAuth = (): Promise<AuthRecord | null> =>
   readKey('local', STORAGE_KEYS.local.auth, authRecordSchema);
 export const writeAuth = (auth: AuthRecord): Promise<void> =>
   writeKey('local', STORAGE_KEYS.local.auth, auth);
+/**
+ * Vault epoch: bumped synchronously — before any await — whenever the vault session is cleared or
+ * replaced (lock, sign-out, account switch, new unlock). An operation that read the session earlier
+ * compares it right before writing session data back, so it can never undo a lock by rewriting the
+ * DEK or the vault cache (storage operations are applied in the order they are issued).
+ * SECURITY: TRD §12.3, §5.3.
+ */
+let epoch = 0;
+export const vaultEpoch = (): number => epoch;
+export function bumpVaultEpoch(): void {
+  epoch += 1;
+}
+
 export const readVaultSession = (): Promise<VaultSession | null> =>
   readKey('session', STORAGE_KEYS.session.vault, vaultSessionSchema);
