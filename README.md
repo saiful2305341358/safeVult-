@@ -74,7 +74,7 @@ npx -w @securevault/extension tsx e2e/fixture-server.ts
 2. **Vault.** Choose a Master Password → **Create vault**. The **Recovery Key** is shown once: copy or download it, tick the checkbox, **Continue**.
 3. **Save via banner.** Open http://localhost:5174/login.html, type any username and password, press Enter. The page navigates and the **"Save password for localhost:5174?"** banner appears → **Save** → "Saved ✓".
 4. **User-initiated autofill.** Open http://localhost:5174/login.html again: the fields stay empty and a **Fill with SecureVault** chip sits in the username field. Click it → both fields fill (teal outline for 2 s). Try http://localhost:5176/login.html (different port) and http://localhost:5174/signup.html: no chip.
-5. **Ciphertext in the extension.** Dashboard → **All passwords** → open the login → **Encrypted (as stored on server)** tab: the IV and ciphertext of the URL, username and password.
+5. **Ciphertext in the extension.** Dashboard → **All passwords** → open the login → **Encrypted (as stored on server)** tab: the ciphertext (+ GCM tag) of the URL, username and password.
 6. **Ciphertext in the database.** The server has nothing else:
 
    ```bash

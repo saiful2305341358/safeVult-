@@ -184,7 +184,7 @@ describe('D14 Password detail', () => {
     expect(screen.queryByText('s3cret!')).toBeNull();
   });
 
-  it('Encrypted tab: IV + ciphertext for all 3 fields with copy buttons + footnote', async () => {
+  it('Encrypted tab: ciphertext (no IV, D-25) for all 3 fields with copy buttons + footnote', async () => {
     on('vault.getItem', () => SUMMARY);
     on('vault.getEncrypted', () => DTO);
     await renderDashboard(`#/passwords/${ID}`, STATES.unlocked);
@@ -197,9 +197,10 @@ describe('D14 Password detail', () => {
       [3, 'Password'],
     ] as const) {
       const section = await screen.findByRole('region', { name: `${label} ciphertext` });
-      expect(within(section).getByText(enc(n).iv)).toBeInTheDocument();
+      expect(within(section).queryByText(enc(n).iv)).toBeNull();
+      expect(within(section).queryByText('IV (Base64)')).toBeNull();
+      expect(within(section).queryByRole('button', { name: 'Copy IV (Base64)' })).toBeNull();
       expect(within(section).getByText(enc(n).ct)).toBeInTheDocument();
-      expect(within(section).getByRole('button', { name: 'Copy IV (Base64)' })).toBeInTheDocument();
       expect(
         within(section).getByRole('button', { name: 'Copy Ciphertext + tag (Base64)' }),
       ).toBeInTheDocument();

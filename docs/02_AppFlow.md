@@ -204,7 +204,7 @@ Errors: `VERSION_CONFLICT` (edit) → "This login was changed elsewhere." [Reloa
 Header: host + origin + [Edit] + [Delete].
 Tabs:
 - **Decrypted** (default): Website, Username [Copy], Password `••••••••` [Show] [Copy], Created, Updated.
-- **Encrypted (as stored on server):** for each of URL / Username / Password → label, `IV (Base64)`, `Ciphertext + tag (Base64)` in monospace wrapped blocks with [Copy]. Footnote: "AES-256-GCM, 96-bit IV, AAD = item ID + field name. The server stores exactly these bytes and cannot decrypt them." Data via `vault.getEncrypted({id})`.
+- **Encrypted (as stored on server):** for each of URL / Username / Password → label and `Ciphertext + tag (Base64)` in a monospace wrapped block with [Copy] (the IV is not shown — D-25; it stays in the DTO/DB for decryption). Footnote: "AES-256-GCM, 96-bit IV, AAD = item ID + field name. The server stores exactly these bytes and cannot decrypt them." Data via `vault.getEncrypted({id})`.
 
 ### D16 Password generator
 Live preview password (monospace, large) + strength label; [Regenerate] [Copy]. Controls: Length slider 8–64 (default 20) + number input; toggles Uppercase / Lowercase / Digits / Symbols (default all on; last enabled toggle can't be turned off). As modal (from D13/D15): extra [Use this password].

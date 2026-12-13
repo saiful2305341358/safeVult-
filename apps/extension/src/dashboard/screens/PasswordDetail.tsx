@@ -206,7 +206,7 @@ export function PasswordDetail() {
                 className="flex flex-col gap-3"
               >
                 <h2 className="text-h3">{f.label}</h2>
-                <CipherBlock label="IV (Base64)" value={encrypted[f.key].iv} />
+                {/* D-25: IV stays in the DTO/DB for decryption; only ciphertext is shown. */}
                 <CipherBlock label="Ciphertext + tag (Base64)" value={encrypted[f.key].ct} />
               </section>
             ))}
