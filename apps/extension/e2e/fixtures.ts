@@ -178,6 +178,8 @@ export async function dashboardPassword(
   const table = page.getByRole('table', { name: 'Saved logins' });
   await table.getByRole('row').filter({ hasText: username }).getByRole('link').click();
   await page.waitForURL(/#\/passwords\/[0-9a-f-]{36}$/);
+  // D-26: D14 opens on the Encrypted tab; the password row is on Decrypted.
+  await page.getByRole('tab', { name: 'Decrypted' }).click();
   await page.getByRole('button', { name: 'Show' }).click();
   const field = page.getByLabel('Password', { exact: true });
   await expect(field).not.toHaveText('');

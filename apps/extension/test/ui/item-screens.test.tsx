@@ -163,14 +163,57 @@ describe('D15 Edit password', () => {
 });
 
 describe('D14 Password detail', () => {
+  it('tab order: Encrypted first and selected on open; Decrypted only after a click (D-26)', async () => {
+    on('vault.getItem', () => SUMMARY);
+    on('vault.getEncrypted', () => DTO);
+    await renderDashboard(`#/passwords/${ID}`, STATES.unlocked);
+    const tabs = within(screen.getByRole('tablist', { name: 'Login views' })).getAllByRole('tab');
+    expect(tabs.map((t) => t.textContent)).toEqual(['Encrypted (as stored on server)', 'Decrypted']);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    expect(tabs[1]).toHaveAttribute('aria-selected', 'false');
+    // Encrypted panel is shown without any click; the Decrypted panel is not rendered.
+    expect(await screen.findByRole('region', { name: 'Password ciphertext' })).toBeInTheDocument();
+    expect(screen.queryByText('Website')).toBeNull();
+    expect(screen.queryByLabelText('Password hidden')).toBeNull();
+    expect(sent('vault.getEncrypted')).toEqual([{ id: ID }]);
+    const decrypted = screen.getByRole('tab', { name: 'Decrypted' });
+    await userEvent.click(decrypted);
+    expect(decrypted).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Website')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Password ciphertext' })).toBeNull();
+  });
+
+  it('every detail page opens on Encrypted with the password masked (D-26)', async () => {
+    on('vault.getItem', (p) => {
+      const { id, reveal } = p as { id: string; reveal: boolean };
+      const base = id === ID ? SUMMARY : { ...SUMMARY, id: OTHER };
+      return reveal ? { ...base, password: 's3cret!' } : base;
+    });
+    on('vault.getEncrypted', (p) => ({ ...DTO, id: (p as { id: string }).id }));
+    await renderDashboard(`#/passwords/${ID}`, STATES.unlocked);
+    await userEvent.click(screen.getByRole('tab', { name: 'Decrypted' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(await screen.findByText('s3cret!')).toBeInTheDocument();
+    window.location.hash = `#/passwords/${OTHER}`;
+    expect(await screen.findByRole('region', { name: 'Password ciphertext' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Encrypted (as stored on server)' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.queryByText('s3cret!')).toBeNull();
+    expect(sent('vault.getEncrypted')).toEqual([{ id: ID }, { id: OTHER }]);
+  });
+
   it('password hidden until Show (reveal:false first, reveal:true only on Show)', async () => {
     on('vault.getItem', (p) =>
       (p as { reveal: boolean }).reveal ? { ...SUMMARY, password: 's3cret!' } : SUMMARY,
     );
+    on('vault.getEncrypted', () => DTO);
     await renderDashboard(`#/passwords/${ID}`, STATES.unlocked);
     expect(
       await screen.findByRole('heading', { level: 1, name: 'accounts.example.com' }),
     ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Decrypted' }));
     expect(screen.getByLabelText('Password hidden')).toHaveTextContent('••••••••');
     expect(document.body.textContent).not.toContain('s3cret!');
     expect(sent('vault.getItem')).toEqual([{ id: ID, reveal: false }]);
@@ -226,6 +269,7 @@ describe('D14 Password detail', () => {
 
   it('delete from detail → confirm → D12', async () => {
     on('vault.getItem', () => SUMMARY);
+    on('vault.getEncrypted', () => DTO);
     await renderDashboard(`#/passwords/${ID}`, STATES.unlocked);
     await userEvent.click(await screen.findByRole('button', { name: 'Delete' }));
     const dialog = screen.getByRole('dialog', {

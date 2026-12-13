@@ -90,7 +90,7 @@ Format: **ID — As a … I want … so that …** → *Acceptance criteria (AC)
 - **US-08** — As a user, I want to add, view, edit, search, and delete saved logins in the dashboard.
   *AC:* search filters by site/username client-side; delete asks for confirmation; edits use optimistic concurrency (stale edit → "This item changed elsewhere, reload").
 - **US-09** — As a user, I want to see each saved login in the encrypted form stored on the server so that I can verify the server cannot read it.
-  *AC:* item detail has tabs **Decrypted** / **Encrypted**; Encrypted shows Base64 ciphertext + tag for URL, username, password, each with a Copy button (IV not displayed, D-25); password is masked in Decrypted tab until "Show" is clicked.
+  *AC:* item detail has tabs **Encrypted** (first, selected on open — D-26) / **Decrypted**; Encrypted shows Base64 ciphertext + tag for URL, username, password, each with a Copy button (IV not displayed, D-25); password is masked in Decrypted tab until "Show" is clicked.
 - **US-10** — As a user, I want to generate strong passwords with chosen length and character types.
   *AC:* length 8–64 (default 20); toggles for upper/lower/digits/symbols (≥1 required); uses CSPRNG with rejection sampling; one-click copy; "Use this password" when opened from the add/edit form.
 - **US-11** — As a user, after I log in or sign up on a website, I want SecureVault to offer to save the password, like Chrome does.

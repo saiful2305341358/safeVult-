@@ -97,7 +97,15 @@ test('accessibility audit: dashboard, popup (light + dark)', async ({
     p.getByRole('table', { name: 'Saved logins' }).waitFor(),
   );
   await screen('/passwords/new', 'D13 add', heading);
-  await screen(itemRoute, 'D14 detail', (p) => p.getByText('alice@example.com').first().waitFor());
+  // D-26: D14 opens on Encrypted; audit it, then the Decrypted tab after a click.
+  await screen(itemRoute, 'D14 detail (encrypted)', (p) =>
+    p.getByRole('region', { name: 'Password ciphertext' }).waitFor(),
+  );
+  // Same-hash goto doesn't remount, so the dark pass may already be on Decrypted.
+  await screen(itemRoute, 'D14 detail (decrypted)', async (p) => {
+    await p.getByRole('tab', { name: 'Decrypted' }).click();
+    await p.getByText('alice@example.com').first().waitFor();
+  });
   await screen(`${itemRoute}/edit`, 'D15 edit', heading);
   await screen('/generator', 'D16 generator', heading);
   await screen('/recovery', 'D17 recovery', heading);

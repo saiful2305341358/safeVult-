@@ -72,7 +72,7 @@ Hash router (`createHashRouter`). The guard runs on load and on every `session.c
 | `#/` | D11 Dashboard home | unlocked | per state |
 | `#/passwords` | D12 All Passwords | unlocked | per state |
 | `#/passwords/new` | D13 Add password | unlocked | per state |
-| `#/passwords/:id` | D14 Password detail (Decrypted / Encrypted tabs) | unlocked | per state |
+| `#/passwords/:id` | D14 Password detail (Encrypted / Decrypted tabs) | unlocked | per state |
 | `#/passwords/:id/edit` | D15 Edit password | unlocked | per state |
 | `#/generator` | D16 Password generator | unlocked | per state |
 | `#/recovery` | D17 Recovery settings | unlocked | per state |
@@ -203,8 +203,8 @@ Errors: `VERSION_CONFLICT` (edit) → "This login was changed elsewhere." [Reloa
 ### D14 Password detail
 Header: host + origin + [Edit] + [Delete].
 Tabs:
-- **Decrypted** (default): Website, Username [Copy], Password `••••••••` [Show] [Copy], Created, Updated.
-- **Encrypted (as stored on server):** for each of URL / Username / Password → label and `Ciphertext + tag (Base64)` in a monospace wrapped block with [Copy] (the IV is not shown — D-25; it stays in the DTO/DB for decryption). Footnote: "AES-256-GCM, 96-bit IV, AAD = item ID + field name. The server stores exactly these bytes and cannot decrypt them." Data via `vault.getEncrypted({id})`.
+- **Encrypted (as stored on server)** (first tab, default — selected on every open, D-26): for each of URL / Username / Password → label and `Ciphertext + tag (Base64)` in a monospace wrapped block with [Copy] (the IV is not shown — D-25; it stays in the DTO/DB for decryption). Footnote: "AES-256-GCM, 96-bit IV, AAD = item ID + field name. The server stores exactly these bytes and cannot decrypt them." Data via `vault.getEncrypted({id})`.
+- **Decrypted** (second tab, shown only when clicked): Website, Username [Copy], Password `••••••••` [Show] [Copy], Created, Updated.
 
 ### D16 Password generator
 Live preview password (monospace, large) + strength label; [Regenerate] [Copy]. Controls: Length slider 8–64 (default 20) + number input; toggles Uppercase / Lowercase / Digits / Symbols (default all on; last enabled toggle can't be turned off). As modal (from D13/D15): extra [Use this password].

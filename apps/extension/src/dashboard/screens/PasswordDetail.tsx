@@ -37,16 +37,24 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-/** D14 Password detail — Decrypted / Encrypted (as stored on server) tabs (AppFlow §5). */
+/**
+ * D14 Password detail — Encrypted (as stored on server) / Decrypted tabs (AppFlow §5).
+ * Keyed by item id so every detail page opens fresh: Encrypted tab, password masked (D-26).
+ */
 export function PasswordDetail() {
   const { id = '' } = useParams();
+  return <PasswordDetailView key={id} id={id} />;
+}
+
+function PasswordDetailView({ id }: { id: string }) {
   const navigate = useNavigate();
   const toast = useToast();
   const notFound = useItemNotFound();
   const [item, setItem] = useState<VaultItemSummary | null>(null);
   const [password, setPassword] = useState<string | null>(null);
   const [encrypted, setEncrypted] = useState<VaultItemDTO | null>(null);
-  const [tab, setTab] = useState<'decrypted' | 'encrypted'>('decrypted');
+  // D-26: Encrypted is the default on every open; Decrypted only after the user clicks it.
+  const [tab, setTab] = useState<'decrypted' | 'encrypted'>('encrypted');
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -139,8 +147,8 @@ export function PasswordDetail() {
         value={tab}
         onChange={setTab}
         tabs={[
-          { id: 'decrypted', label: 'Decrypted' },
           { id: 'encrypted', label: 'Encrypted (as stored on server)' },
+          { id: 'decrypted', label: 'Decrypted' },
         ]}
         className="max-w-3xl"
       >
