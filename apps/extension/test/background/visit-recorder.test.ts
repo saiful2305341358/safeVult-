@@ -331,7 +331,8 @@ describe('history store', () => {
     expect(h['s0.com']).toBeUndefined();
     expect(h['s1.com']).toBeDefined();
     expect(h['newest.com']).toBeDefined();
-  });
+    // 501 sequential storage writes: ~2 s plain, ~5 s under v8 coverage — above the 5 s default.
+  }, 30_000);
 
   it('prune removes sites last visited > 30 days ago', async () => {
     const now = Date.now();
